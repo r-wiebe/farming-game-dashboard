@@ -11,5 +11,10 @@
     "lint": "node scripts/lint.mjs",
     "build": "npm run typecheck && npm run lint && npm test"
   },
-  "engines": { "node": ">=22.6" }
+  "engines": {
+    "node": ">=22.6"
+  },
+  "dependencies": {
+    "qrcode": "^1.5.4"
+  }
 }

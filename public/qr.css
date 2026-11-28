@@ -1,0 +1,2 @@
+.join-box{display:flex;align-items:center;gap:22px;flex-wrap:wrap;margin-bottom:18px}.join-qr{width:180px;height:180px;border-radius:12px;border:1px solid #ded7c7;background:#fff}.join-details{flex:1;min-width:220px}
+@media(max-width:520px){.join-box{justify-content:center;text-align:center}.join-qr{width:160px;height:160px}}
