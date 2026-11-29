@@ -5,6 +5,9 @@ import fs from "node:fs";
 const board = JSON.parse(
   fs.readFileSync(new URL("../reference/board-spaces.json", import.meta.url), "utf8"),
 );
+const rollSheet = JSON.parse(
+  fs.readFileSync(new URL("../reference/harvest-roll-sheet.json", import.meta.url), "utf8"),
+);
 
 test("board reference has unique ordered spaces and valid movement targets", () => {
   assert.equal(board.spaces.length, 49);
@@ -43,4 +46,27 @@ test("board reference preserves the colored harvest boundaries", () => {
   assert.deepEqual(boundaries["first-hay-cutting"], ["may-3", "may-4", "june-1", "june-2"]);
   assert.deepEqual(boundaries["livestock-sales"], ["september-3", "september-4", "october-1"]);
   assert.deepEqual(boundaries["corn-harvest"], ["december-1", "december-2"]);
+});
+
+test("harvest roll sheet has complete dice rows aligned to its quantities", () => {
+  assert.deepEqual(Object.keys(rollSheet.tables), ["hay", "fruit", "grain", "livestock"]);
+  for (const table of Object.values(rollSheet.tables) as Array<{
+    quantities: number[];
+    proceedsByRoll: Record<string, number[]>;
+  }>) {
+    assert.deepEqual(Object.keys(table.proceedsByRoll), ["1", "2", "3", "4", "5", "6"]);
+    for (const proceeds of Object.values(table.proceedsByRoll)) {
+      assert.equal(proceeds.length, table.quantities.length);
+      assert.ok(proceeds.every((amount) => Number.isInteger(amount) && amount > 0));
+    }
+  }
+});
+
+test("harvest roll sheet preserves photographed corner and irregular values", () => {
+  assert.equal(rollSheet.tables.hay.proceedsByRoll["1"][0], 400);
+  assert.equal(rollSheet.tables.hay.proceedsByRoll["5"][5], 13200);
+  assert.equal(rollSheet.tables.fruit.proceedsByRoll["6"][3], 70000);
+  assert.deepEqual(rollSheet.tables.grain.proceedsByRoll["4"], [3800, 7500, 11300, 15000, 18800, 22500]);
+  assert.equal(rollSheet.tables.livestock.proceedsByRoll["3"][5], 16800);
+  assert.equal(rollSheet.tables.livestock.proceedsByRoll["6"][5], 45000);
 });
