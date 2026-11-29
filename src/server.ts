@@ -498,7 +498,12 @@ const server = http.createServer(async (req, res) => {
       if (u.pathname === "/api/host/order" && req.method === "POST") {
         if (b.direction !== "up" && b.direction !== "down")
           return json(res, 400, { error: "Choose up or down." });
-        g.players = movePlayer(g.players, String(b.playerId), b.direction);
+        g.players = movePlayer(
+          g.players,
+          String(b.playerId),
+          b.direction,
+          g.currentPlayerId,
+        );
         g.revision++;
         save();
         return json(res, 200, publicGame(g, undefined, true));

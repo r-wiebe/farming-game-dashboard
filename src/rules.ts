@@ -227,12 +227,20 @@ export function movePlayer<T extends { id: string }>(
   players: T[],
   playerId: string,
   direction: "up" | "down",
+  currentPlayerId?: string,
 ) {
-  const from = players.findIndex((player) => player.id === playerId);
+  const currentIndex = currentPlayerId
+    ? players.findIndex((player) => player.id === currentPlayerId)
+    : 0;
+  const ordered =
+    currentIndex > 0
+      ? [...players.slice(currentIndex), ...players.slice(0, currentIndex)]
+      : [...players];
+  const from = ordered.findIndex((player) => player.id === playerId);
   if (from < 0) throw new Error("Player not found.");
   const to = direction === "up" ? from - 1 : from + 1;
-  if (to < 0 || to >= players.length) return players;
-  const reordered = [...players];
+  if (from === 0 || to <= 0 || to >= ordered.length) return ordered;
+  const reordered = [...ordered];
   [reordered[from], reordered[to]] = [reordered[to], reordered[from]];
   return reordered;
 }

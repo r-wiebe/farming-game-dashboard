@@ -497,8 +497,17 @@ function addDashboard() {
   const code = document.querySelector(".code");
   if (!code) return;
   const card = code.closest(".card"),
-    players = state.players,
-    current = players.find((p) => p.id === state.currentPlayerId),
+    currentIndex = state.players.findIndex(
+      (player) => player.id === state.currentPlayerId,
+    ),
+    players =
+      currentIndex > 0
+        ? [
+            ...state.players.slice(currentIndex),
+            ...state.players.slice(0, currentIndex),
+          ]
+        : state.players,
+    current = players[0],
     netWorthGoal = state.netWorthGoal || 250000,
     maxMetric = Math.max(
       1,
@@ -517,8 +526,8 @@ function addDashboard() {
           <h3>${p.name}</h3>
           ${state.currentPlayerId === p.id ? '<span class="turn-badge">CURRENT TURN</span>' : ""}
           <div class="order-buttons" aria-label="Change ${p.name} playing order">
-            <button class="move secondary" data-id="${p.id}" data-direction="up" ${i === 0 ? "disabled" : ""} aria-label="Move ${p.name} earlier">↑</button>
-            <button class="move secondary" data-id="${p.id}" data-direction="down" ${i === players.length - 1 ? "disabled" : ""} aria-label="Move ${p.name} later">↓</button>
+            <button class="move secondary" data-id="${p.id}" data-direction="up" ${i <= 1 ? "disabled" : ""} aria-label="Move ${p.name} earlier">↑</button>
+            <button class="move secondary" data-id="${p.id}" data-direction="down" ${i === 0 || i === players.length - 1 ? "disabled" : ""} aria-label="Move ${p.name} later">↓</button>
           </div>
         </div>
         <div class="finance-totals">

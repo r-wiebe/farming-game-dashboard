@@ -46,14 +46,21 @@ test("net worth includes asset value and subtracts notes", () => {
   assert.equal(netWorth(x), 29000);
 });
 test("host can adjust player order without changing the players", () => {
-  const players = [{ id: "one" }, { id: "two" }, { id: "three" }];
+  const players = [
+    { id: "one" },
+    { id: "two" },
+    { id: "three" },
+    { id: "four" },
+  ];
   assert.deepEqual(
-    movePlayer(players, "three", "up").map((player) => player.id),
-    ["one", "three", "two"],
+    movePlayer(players, "one", "up", "three").map((player) => player.id),
+    ["three", "one", "four", "two"],
   );
   assert.deepEqual(
-    movePlayer(players, "one", "up").map((player) => player.id),
-    ["one", "two", "three"],
+    movePlayer(players, "three", "down", "three").map(
+      (player) => player.id,
+    ),
+    ["three", "four", "one", "two"],
   );
 });
 test("matching asset purchases consolidate into one quantity", () => {
