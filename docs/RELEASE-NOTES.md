@@ -19,3 +19,4 @@
 - Removed the special 10% interest shortcut; players record board-triggered interest as a normal expense.
 - Live updates no longer collapse transaction menus or interrupt players while they are entering an item.
 - Mobile turn entry now separates repeated item entry from the final finish-turn action with full-width controls.
+- Removed calendar-year tracking from the current game workflow.

@@ -26,7 +26,6 @@ type Game = {
   hostToken: string;
   createdAt: string;
   paused: boolean;
-  yearComplete: boolean;
   players: Player[];
   transactions: Transaction[];
   revision: number;
@@ -81,7 +80,6 @@ const code = () => {
 const publicGame = (g: Game, requester?: Player, isHost = false) => ({
   code: g.code,
   paused: g.paused,
-  yearComplete: g.yearComplete,
   revision: g.revision,
   currentPlayerId: g.currentPlayerId,
   players: g.players.map((p) => ({
@@ -94,7 +92,7 @@ const publicGame = (g: Game, requester?: Player, isHost = false) => ({
     netWorth: netWorth(p),
     eliminated: p.eliminated,
     auditPassed: p.auditPassed,
-    winEligible: winEligible(p, g.yearComplete),
+    winEligible: winEligible(p, true),
   })),
   transactions: [...g.transactions]
     .reverse()
@@ -219,7 +217,6 @@ const server = http.createServer(async (req, res) => {
             hostToken: token(),
             createdAt: new Date().toISOString(),
             paused: false,
-            yearComplete: false,
             players: [],
             transactions: [],
             revision: 1,
@@ -331,12 +328,6 @@ const server = http.createServer(async (req, res) => {
         if (!p) throw Error("Player not found.");
         for (const k of ["name", "cash", "debt", "eliminated", "auditPassed"])
           if (k in b) (p as any)[k] = b[k];
-        g.revision++;
-        save();
-        return json(res, 200, publicGame(g, undefined, true));
-      }
-      if (u.pathname === "/api/host/year" && req.method === "POST") {
-        g.yearComplete = Boolean(b.complete);
         g.revision++;
         save();
         return json(res, 200, publicGame(g, undefined, true));
