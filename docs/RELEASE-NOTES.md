@@ -14,3 +14,4 @@
 
 - The join QR code is hidden after the first player joins so the host screen prioritizes game standings.
 - Players can add multiple financial entries during their turn, then finish it to advance in playing order. Off-turn entries are limited to purchases of acres, cows, and equipment.
+- The active turn now has a dedicated host banner and correction control, while each player's available cash is the dashboard's dominant figure.

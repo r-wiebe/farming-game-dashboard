@@ -120,6 +120,13 @@ function auth(g: Game, req: http.IncomingMessage) {
     player: g.players.find((p) => p.token === t),
   };
 }
+function advanceTurn(g: Game) {
+  const eligible = g.players.filter((p) => !p.eliminated);
+  const current = eligible.findIndex((p) => p.id === g.currentPlayerId);
+  g.currentPlayerId = eligible[(current + 1) % eligible.length]?.id;
+  g.revision++;
+  save();
+}
 await QRCode.toFile(path.join(root, "public", "join-qr.svg"), joinUrl, {
   type: "svg",
   margin: 1,
@@ -283,11 +290,7 @@ const server = http.createServer(async (req, res) => {
           return json(res, 409, {
             error: "Only the active player can finish the turn.",
           });
-        const eligible = g.players.filter((p) => !p.eliminated);
-        const current = eligible.findIndex((p) => p.id === a.player?.id);
-        g.currentPlayerId = eligible[(current + 1) % eligible.length]?.id;
-        g.revision++;
-        save();
+        advanceTurn(g);
         return json(res, 200, publicGame(g, a.player, false));
       }
       if (u.pathname === "/api/interest" && req.method === "POST") {
@@ -313,6 +316,10 @@ const server = http.createServer(async (req, res) => {
         return json(res, 201, { due });
       }
       if (!a.host) return json(res, 403, { error: "Host access required." });
+      if (u.pathname === "/api/host/turn" && req.method === "POST") {
+        advanceTurn(g);
+        return json(res, 200, publicGame(g, undefined, true));
+      }
       if (u.pathname === "/api/host/pause" && req.method === "POST") {
         g.paused = Boolean(b.paused);
         g.revision++;
