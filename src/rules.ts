@@ -203,9 +203,13 @@ export function interestDueAtRate(debt: number, percentage: number) {
     throw new Error("Interest percentage must be greater than zero.");
   return Math.round(debt * percentage) / 100;
 }
-export function winEligible(player: Player, currentYearComplete: boolean) {
+export function winEligible(
+  player: Player,
+  currentYearComplete: boolean,
+  netWorthGoal = WIN_NET_ASSETS,
+) {
   return (
-    netWorth(player) >= WIN_NET_ASSETS &&
+    netWorth(player) >= netWorthGoal &&
     player.auditPassed &&
     currentYearComplete
   );

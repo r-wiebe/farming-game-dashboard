@@ -4,6 +4,7 @@
 
 ### Added
 
+- New-game setup can keep the official $250,000 finish line or set an optional house-rule net-worth goal for that game.
 - The Uncle Bert inheritance preset requires $10,000 cash and adds 10 Hay acres at their normal $20,000 asset value without financing.
 - Players can open a payoff modal beside their bank-note balance and record a full or partial debt payment.
 - Active players can choose bank-note interest, enter a percentage, and add the calculated expense against their own debt to the current turn.

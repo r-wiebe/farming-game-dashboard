@@ -109,6 +109,7 @@ test("win requires net assets, audit, and completed current year", () => {
   const x = p({ cash: 250000, auditPassed: true });
   assert.equal(winEligible(x, false), false);
   assert.equal(winEligible(x, true), true);
+  assert.equal(winEligible(p({ cash: 100000, auditPassed: true }), true, 100000), true);
 });
 test("new players receive ten acres each of grain and hay valued at $2,000 per acre", () => {
   const assets = startingAssets();

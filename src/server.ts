@@ -9,6 +9,7 @@ import {
   STARTING_ACRE_VALUE,
   STARTING_CASH,
   STARTING_DEBT,
+  WIN_NET_ASSETS,
   assetValue,
   canRecordOffTurn,
   consolidateAssets,
@@ -34,6 +35,7 @@ type Game = {
   currentTurnDescription?: string;
   revision: number;
   currentPlayerId?: string;
+  netWorthGoal?: number;
 };
 const root = path.resolve(import.meta.dirname, "..");
 const port = Number(process.env.PORT || 4173);
@@ -51,6 +53,8 @@ try {
 } catch {}
 const save = () => {
   for (const game of Object.values(games)) {
+    if (!Number.isFinite(game.netWorthGoal) || game.netWorthGoal! <= 0)
+      game.netWorthGoal = WIN_NET_ASSETS;
     game.currentTurnTransactionIds ||= [];
     if (!game.currentTurnDescription && game.currentTurnTransactionIds.length) {
       const firstTurnItem = game.transactions.find(
@@ -97,6 +101,7 @@ const code = () => {
 };
 const publicGame = (g: Game, requester?: Player, isHost = false) => ({
   code: g.code,
+  netWorthGoal: g.netWorthGoal || WIN_NET_ASSETS,
   paused: g.paused,
   revision: g.revision,
   currentPlayerId: g.currentPlayerId,
@@ -128,7 +133,7 @@ const publicGame = (g: Game, requester?: Player, isHost = false) => ({
     netWorth: netWorth(p),
     eliminated: p.eliminated,
     auditPassed: p.auditPassed,
-    winEligible: winEligible(p, true),
+    winEligible: winEligible(p, true, g.netWorthGoal || WIN_NET_ASSETS),
   })),
   transactions: [...g.transactions]
     .reverse()
@@ -262,6 +267,11 @@ const server = http.createServer(async (req, res) => {
     if (u.pathname.startsWith("/api/")) {
       const b = req.method === "GET" ? {} : await body(req);
       if (u.pathname === "/api/games" && req.method === "POST") {
+        const netWorthGoal = Number(b.netWorthGoal ?? WIN_NET_ASSETS);
+        if (!Number.isFinite(netWorthGoal) || netWorthGoal <= 0)
+          return json(res, 400, {
+            error: "Net-worth goal must be greater than zero.",
+          });
         const c = code(),
           g: Game = {
             code: c,
@@ -272,6 +282,7 @@ const server = http.createServer(async (req, res) => {
             transactions: [],
             currentTurnTransactionIds: [],
             currentTurnDescription: "",
+            netWorthGoal,
             revision: 1,
           };
         games[c] = g;
