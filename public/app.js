@@ -160,13 +160,13 @@ function player() {
   const typeOptions = isTurn
     ? '<option value="income">Income / card payment</option><option value="expense">Expense</option><option value="purchase">Purchase asset</option><option value="borrow">Borrow from bank</option><option value="repay">Repay bank note</option><option value="harvest">Harvest proceeds</option>'
     : '<option value="purchase">Buy acres, cows, or equipment</option>';
-  app.innerHTML = `<div class="stack"><section class="card"><span class="eyebrow" style="color:#8a5a08">${state.paused ? "GAME PAUSED" : isTurn ? "YOUR TURN" : "WAITING FOR YOUR TURN"}</span><h2>${me.name}</h2><div class="grid"><div><div class="metric positive">${money(me.cash)}</div><span class="muted">Cash available</span></div><div><div class="metric negative">${money(me.debt)}</div><span class="muted">Bank notes</span></div><div><div class="metric">${money(me.netWorth)}</div><span class="muted">Net worth</span></div><div><div class="metric">${money(me.assetValue)}</div><span class="muted">Assets</span></div></div></section><div class="two"><section class="card"><h2>${isTurn ? "Add turn item" : "Off-turn purchase"}</h2><form id="tx" class="stack"><label>Type<select name="kind" id="kind">${typeOptions}</select></label><label>Amount<input name="amount" type="number" min=".01" step=".01" inputmode="decimal" required></label><label>Description<input name="note" maxlength="100" placeholder="Board space or card" required></label><div id="extra"></div><button ${state.paused ? "disabled" : ""}>${isTurn ? "Add item to turn" : "Record purchase"}</button></form>${isTurn ? `<div class="finish-panel"><span>Done adding items?</span><button id="finish" ${state.paused ? "disabled" : ""}>Finish turn</button></div>` : '<p class="muted">While waiting, you may only buy additional acres, cows, or equipment.</p>'}</section><section class="card"><h2>Your assets</h2>${me.assets?.map((a) => `<div class="feed-item"><b>${a.name}</b><div>${a.quantity} × ${money(a.unitValue)} = ${money(a.quantity * a.unitValue)}</div></div>`).join("") || '<p class="muted">No purchased assets recorded yet.</p>'}<h2 style="margin-top:20px">Activity</h2>${feed()}</section></div></div>`;
+  app.innerHTML = `<div class="stack"><section class="card"><span class="eyebrow" style="color:#8a5a08">${state.paused ? "GAME PAUSED" : isTurn ? "YOUR TURN" : "WAITING FOR YOUR TURN"}</span><h2>${me.name}</h2><div class="grid"><div><div class="metric positive">${money(me.cash)}</div><span class="muted">Cash available</span></div><div><div class="metric negative">${money(me.debt)}</div><span class="muted">Bank notes</span></div><div><div class="metric">${money(me.netWorth)}</div><span class="muted">Net worth</span></div><div><div class="metric">${money(me.assetValue)}</div><span class="muted">Assets</span></div></div></section><div class="two"><section class="card"><h2>${isTurn ? "Add turn item" : "Off-turn purchase"}</h2><form id="tx" class="stack"><label>Type<select name="kind" id="kind">${typeOptions}</select></label><label id="amount-field">Amount<input name="amount" type="number" min=".01" step=".01" inputmode="decimal" required></label><label>Description<input name="note" maxlength="100" placeholder="Board space or card" required></label><div id="extra"></div><button ${state.paused ? "disabled" : ""}>${isTurn ? "Add item to turn" : "Record purchase"}</button></form>${isTurn ? `<div class="finish-panel"><span>Done adding items?</span><button id="finish" ${state.paused ? "disabled" : ""}>Finish turn</button></div>` : '<p class="muted">While waiting, you may only buy additional acres, cows, or equipment.</p>'}</section><section class="card"><h2>Your assets</h2>${me.assets?.map((a) => `<div class="feed-item"><b>${a.name}</b><div>${a.quantity} × ${money(a.unitValue)} = ${money(a.quantity * a.unitValue)}</div></div>`).join("") || '<p class="muted">No purchased assets recorded yet.</p>'}<h2 style="margin-top:20px">Activity</h2>${feed()}</section></div></div>`;
   const kind = document.querySelector("#kind"),
     extra = document.querySelector("#extra");
   const extras = () =>
     (extra.innerHTML =
       kind.value === "purchase"
-        ? `<div class="stack"><label>Asset<select id="asset-preset" name="assetKey"><option value="">Choose an asset</option>${assetCatalog.map(([key, name, , value]) => `<option value="${key}">${name} — ${money(value)} each</option>`).join("")}<option value="custom">Other asset</option></select></label><label>Asset name<input name="assetName" required></label><label>Category<select name="category">${isTurn ? "<option>land</option><option>grain</option><option>hay</option><option>fruit</option><option>cattle</option><option>equipment</option><option>other</option>" : '<option value="land">Land</option><option value="grain">Wheat acres</option><option value="hay">Hay acres</option><option value="fruit">Fruit acres</option><option value="cattle">Cows</option><option value="equipment">Equipment</option>'}</select></label><label>Quantity<input name="quantity" type="number" min="1" step="1" value="1"></label><label>Total price<input name="price" type="number" min=".01" step=".01" required></label><label>Down payment<input name="downPayment" type="number" min=".01" step=".01" required></label></div>`
+        ? `<div class="stack"><label>Asset<select id="asset-preset" name="assetKey" required><option value="">Choose an asset</option>${assetCatalog.map(([key, name, , value]) => `<option value="${key}">${name} — ${money(value)} each</option>`).join("")}<option value="custom">Other asset</option></select></label><div id="custom-asset" class="stack hidden"><label>Asset name<input name="assetName"></label><label>Category<select name="category">${isTurn ? "<option>land</option><option>grain</option><option>hay</option><option>fruit</option><option>cattle</option><option>equipment</option><option>other</option>" : '<option value="land">Land</option><option value="grain">Wheat acres</option><option value="hay">Hay acres</option><option value="fruit">Fruit acres</option><option value="cattle">Cows</option><option value="equipment">Equipment</option>'}</select></label></div><label>Quantity<input name="quantity" type="number" min="1" step="1" value="1"></label><label>Total price<input name="price" type="number" min=".01" step=".01" required></label><label>Down payment<input name="downPayment" type="number" min=".01" step=".01" required></label></div>`
         : kind.value === "harvest"
           ? `<div class="stack"><label>Rate per acre<input name="rate" type="number" min="0" step=".01" required></label><label>Crop acreage<input name="acreage" type="number" min="1" step="1" required></label><label><input name="doubled" type="checkbox"> Doubled harvest marker applies</label></div>`
           : "");
@@ -177,31 +177,39 @@ function player() {
       quantity = form.elements.quantity,
       price = form.elements.price,
       downPayment = form.elements.downPayment,
-      amount = form.elements.amount;
+      customFields = document.querySelector("#custom-asset");
     const updatePrice = () => {
       const asset = assetCatalog.find(([key]) => key === preset.value);
       if (asset) {
         price.value = asset[3] * Number(quantity.value || 1);
         downPayment.value = Math.ceil(Number(price.value) * 0.2);
-        amount.value = downPayment.value;
       }
     };
     preset.onchange = () => {
       const asset = assetCatalog.find(([key]) => key === preset.value);
+      const custom = preset.value === "custom";
+      customFields.classList.toggle("hidden", !custom);
+      form.elements.assetName.required = custom;
+      price.readOnly = Boolean(asset);
       if (!asset) return;
       form.elements.assetName.value = asset[1];
       form.elements.category.value = asset[2];
       updatePrice();
     };
     quantity.oninput = updatePrice;
-    downPayment.oninput = () => (amount.value = downPayment.value);
   };
-  kind.onchange = () => {
+  const configureKind = () => {
     extras();
+    const purchase = kind.value === "purchase",
+      amount = document.querySelector("#amount-field"),
+      amountInput = amount.querySelector("input");
+    amount.classList.toggle("hidden", purchase);
+    amountInput.disabled = purchase;
+    amountInput.required = !purchase;
     wireAssetPreset();
   };
-  extras();
-  wireAssetPreset();
+  kind.onchange = configureKind;
+  configureKind();
   document.querySelector("#tx").onsubmit = submitTx;
   if (isTurn)
     document.querySelector("#finish").onclick = async () => {
@@ -243,7 +251,10 @@ async function submitTx(e) {
       body: JSON.stringify({
         code: session.code,
         kind,
-        amount: Number(f.get("amount")),
+        amount:
+          kind === "purchase"
+            ? Number(meta.downPayment)
+            : Number(f.get("amount")),
         note: f.get("note"),
         meta,
       }),

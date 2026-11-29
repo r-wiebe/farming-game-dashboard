@@ -14,6 +14,7 @@
 
 ### Changed
 
+- Asset purchases no longer repeat the down payment in a generic amount field, and preset assets hide custom name and category fields.
 - The host financial dashboard now uses more of the screen while public activity stays in a compact sidebar.
 - The join QR code is hidden after the first player joins so the host screen prioritizes game standings.
 - Players can add multiple financial entries during their turn, then finish it to advance in playing order. Off-turn entries are limited to purchases of acres, cows, and equipment.
