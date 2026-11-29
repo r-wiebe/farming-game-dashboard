@@ -27,3 +27,7 @@
 - Live updates no longer collapse transaction menus or interrupt players while they are entering an item.
 - Mobile turn entry now separates repeated item entry from the final finish-turn action with full-width controls.
 - Removed calendar-year tracking from the current game workflow.
+
+### Fixed
+
+- Mobile cards, turn summaries, edit controls, forms, and long labels now stay within the phone screen and stack cleanly at narrow widths.
