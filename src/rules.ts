@@ -60,7 +60,7 @@ export const ASSET_CATALOG: readonly AssetCatalogItem[] = [
   { key: "hay", name: "Hay", category: "hay", unitValue: 2_000 },
   { key: "hay-inheritance", name: "Hay", category: "hay", unitValue: 2_000, purchaseUnitValue: 1_000, fixedQuantity: 10, cashOnly: true },
   { key: "fruit", name: "Fruit", category: "fruit", unitValue: 5_000 },
-  { key: "cow", name: "Cow", category: "cattle", unitValue: 500 },
+  { key: "cow", name: "Cows", category: "cattle", unitValue: 500 },
   { key: "tractor", name: "Tractor", category: "equipment", unitValue: 10_000 },
   { key: "harvester", name: "Harvester", category: "equipment", unitValue: 10_000 },
   { key: "ahtanum", name: "Ahtanum Ridge lifetime lease", category: "land", unitValue: 20_000 },

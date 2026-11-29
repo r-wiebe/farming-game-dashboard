@@ -72,6 +72,8 @@ const save = () => {
       for (const asset of player.assets)
         if (asset.name.trim().toLowerCase() === "wheat")
           asset.name = "Grain";
+        else if (asset.name.trim().toLowerCase() === "cow")
+          asset.name = "Cows";
       for (const asset of player.assets)
         if (
           (asset.name === "Grain" || asset.name === "Hay") &&

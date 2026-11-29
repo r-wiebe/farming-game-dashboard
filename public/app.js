@@ -10,7 +10,7 @@ const assetCatalog = [
   ["hay", "Hay", "hay", 2000, null, 2000, false, null, 10],
   ["hay-inheritance", "Hay", "hay", 1000, 1, 2000, true, "Uncle Bert inheritance — 10 acres Hay", 10],
   ["fruit", "Fruit", "fruit", 5000, null, 5000, false, null, 5],
-  ["cow", "Cow", "cattle", 500],
+  ["cow", "Cows", "cattle", 500, null, 500, false, "Livestock auction — 10 cows", 10],
   ["tractor", "Tractor", "equipment", 10000],
   ["harvester", "Harvester", "equipment", 10000],
   ["ahtanum", "Ahtanum Ridge lifetime lease", "land", 20000],
