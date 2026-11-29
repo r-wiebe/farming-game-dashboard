@@ -3,7 +3,8 @@ const app = document.querySelector("#app"),
   reset = document.querySelector("#reset");
 let session = JSON.parse(localStorage.getItem("farm-session") || "null"),
   state = null,
-  poll;
+  poll,
+  renderedRevision = null;
 const money = (n) =>
   new Intl.NumberFormat("en-US", {
     style: "currency",
@@ -73,8 +74,10 @@ function landing() {
 }
 async function load() {
   try {
-    state = await api(`/api/state?code=${session.code}`);
-    renderGame();
+    const next = await api(`/api/state?code=${session.code}`);
+    state = next;
+    if (document.activeElement?.closest("#tx")) return;
+    if (renderedRevision !== next.revision) renderGame();
   } catch (e) {
     msg(e.message, true);
   }
@@ -259,6 +262,7 @@ function addQr() {
 }
 function renderGame() {
   if (!state) return load();
+  renderedRevision = state.revision;
   if (session.role === "host") {
     host();
     state.players.length ? addDashboard() : addQr();

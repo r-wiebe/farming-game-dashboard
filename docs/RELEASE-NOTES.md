@@ -17,3 +17,4 @@
 - The active turn now has a dedicated host banner and correction control, while each player's available cash is the dashboard's dominant figure.
 - Undone transactions and their undo records no longer clutter the visible activity feed.
 - Removed the special 10% interest shortcut; players record board-triggered interest as a normal expense.
+- Live updates no longer collapse transaction menus or interrupt players while they are entering an item.
