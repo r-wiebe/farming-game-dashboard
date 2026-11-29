@@ -1,1 +1,62 @@
-.game-main{max-width:1500px}.game-layout{grid-template-columns:minmax(0,3.2fr) minmax(250px,.8fr);gap:20px;align-items:start}.dashboard-column{min-width:0}.activity-panel{position:sticky;top:20px;min-width:0;padding:16px}.activity-panel h2{font-size:clamp(24px,2.2vw,34px)}.activity-panel .feed{max-height:calc(100dvh - 180px)}.dashboard-head{display:flex;justify-content:space-between;align-items:start;gap:16px;flex-wrap:wrap}.dashboard-actions{display:flex;gap:8px;flex-wrap:wrap}.dashboard-actions button{min-width:120px}.turn-banner{display:flex;align-items:center;gap:14px;padding:14px 16px;margin:18px 0;background:var(--green);color:white;border-radius:12px}.turn-banner strong{font-size:26px;flex:1}.turn-banner button{background:var(--gold);color:#241b0b}.summary-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin:18px 0}.cash-card{min-width:0;padding:16px;background:#f7f2e6;border-radius:12px}.cash-card.active-turn{box-shadow:inset 0 0 0 3px var(--gold)}.cash-card .summary-value{font-size:clamp(38px,5vw,48px);line-height:1;color:var(--green);margin:8px 0;white-space:nowrap}.summary-value{font-weight:800;color:var(--green)}.chart-list{display:grid;gap:16px}.chart-row{display:grid;grid-template-columns:minmax(100px,150px) 1fr auto;gap:12px;align-items:center}.chart-name{font-weight:800}.progress-track{height:18px;background:#e4dfd2;border-radius:99px;overflow:hidden}.progress-fill{height:100%;min-width:3px;background:var(--gold);border-radius:99px}.bar-group{display:grid;gap:5px}.metric-bar{display:grid;grid-template-columns:58px 1fr 72px;align-items:center;gap:8px;font-size:13px}.metric-track{height:9px;background:#e8e3d8;border-radius:99px;overflow:hidden}.metric-fill{height:100%;background:var(--green);border-radius:99px}.metric-fill.debt{background:var(--red)}@media(max-width:900px){.game-layout{grid-template-columns:1fr}.activity-panel{position:static}.activity-panel .feed{max-height:360px}}@media(max-width:650px){.summary-grid{grid-template-columns:1fr}.turn-banner{align-items:flex-start;flex-wrap:wrap}.turn-banner button{width:100%}.chart-row{grid-template-columns:1fr}.chart-value{justify-self:start}.dashboard-actions{width:100%}.dashboard-actions button{flex:1}.metric-bar{grid-template-columns:52px 1fr 68px}}
+.game-main { max-width: 1500px; }
+.game-layout { grid-template-columns: minmax(0, 3.2fr) minmax(250px, .8fr); gap: 20px; align-items: start; }
+.dashboard-column { min-width: 0; }
+.activity-panel { position: sticky; top: 20px; min-width: 0; padding: 16px; }
+.activity-panel h2 { font-size: clamp(24px, 2.2vw, 34px); }
+.activity-panel .feed { max-height: calc(100dvh - 180px); }
+.dashboard-head, .player-progress { display: flex; justify-content: space-between; align-items: center; gap: 14px; flex-wrap: wrap; }
+.dashboard-head { align-items: start; }
+.dashboard-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.dashboard-actions button { min-width: 120px; }
+.turn-banner { display: flex; align-items: center; gap: 14px; padding: 14px 16px; margin: 18px 0; background: var(--green); color: white; border-radius: 12px; }
+.turn-banner strong { flex: 1; font-size: 26px; }
+.turn-banner button, .turn-badge { background: var(--gold); color: #241b0b; }
+.player-finance-list { display: grid; margin-top: 10px; }
+.player-finance-row { display: grid; grid-template-columns: minmax(145px, .65fr) 210px minmax(300px, 1.45fr) minmax(105px, auto); gap: 16px; align-items: center; padding: 14px 10px; border-top: 1px solid #ded7c7; border-left: 5px solid transparent; }
+.player-finance-row:last-child { border-bottom: 1px solid #ded7c7; }
+.player-finance-row.active-turn { border-left-color: var(--gold); background: #fff5d9; }
+.player-identity h3 { margin: 3px 0 7px; font-size: clamp(20px, 2vw, 28px); }
+.turn-badge { display: inline-block; padding: 5px 8px; border-radius: 99px; font-size: 10px; font-weight: 800; letter-spacing: .07em; }
+.order-buttons { display: flex; gap: 6px; margin-top: 8px; }
+.order-buttons button { min-width: 44px; width: 44px; padding: 6px; }
+button:disabled { cursor: not-allowed; opacity: .4; }
+.finance-totals { display: grid; gap: 6px; }
+.finance-totals > div { display: grid; grid-template-columns: 1fr auto; align-items: baseline; gap: 8px; }
+.finance-label { color: #657168; font-size: 10px; font-weight: 750; letter-spacing: .06em; }
+.finance-totals strong { font-size: clamp(19px, 1.7vw, 24px); white-space: nowrap; }
+.cash-total { color: var(--green); }
+.debt-total { color: var(--red); }
+.finance-graphs, .bar-group { display: grid; gap: 7px; }
+.player-progress .progress-track { flex: 1; min-width: 140px; }
+.player-progress span { font-size: 12px; }
+.progress-track { height: 16px; overflow: hidden; background: #e4dfd2; border-radius: 99px; }
+.progress-fill { height: 100%; min-width: 3px; background: var(--gold); border-radius: 99px; }
+.bar-group { display: grid; gap: 7px; }
+.metric-bar { display: grid; grid-template-columns: 48px 1fr 72px; gap: 7px; align-items: center; font-size: 12px; }
+.metric-track { height: 9px; overflow: hidden; background: #e8e3d8; border-radius: 99px; }
+.metric-fill { height: 100%; background: var(--green); border-radius: 99px; }
+.metric-fill.debt { background: var(--red); }
+.player-actions { display: grid; gap: 9px; color: #657168; font-size: 12px; }
+.player-actions button { padding-inline: 10px; }
+@media (max-width: 1200px) {
+  .player-finance-row { grid-template-columns: minmax(140px, .7fr) 210px minmax(280px, 1.25fr); }
+  .player-actions { grid-column: 1 / -1; grid-template-columns: 1fr auto; align-items: center; }
+}
+@media (max-width: 900px) {
+  .game-layout { grid-template-columns: 1fr; }
+  .activity-panel { position: static; }
+  .activity-panel .feed { max-height: 360px; }
+  .player-finance-row { grid-template-columns: minmax(140px, .6fr) 1fr; }
+  .finance-graphs, .player-actions { grid-column: 1 / -1; }
+}
+@media (max-width: 650px) {
+  .turn-banner { align-items: flex-start; flex-wrap: wrap; }
+  .turn-banner button, .dashboard-actions { width: 100%; }
+  .dashboard-actions button { flex: 1; }
+  .player-finance-row { grid-template-columns: 1fr; gap: 12px; padding: 14px 8px; }
+  .finance-graphs, .player-actions { grid-column: auto; }
+  .finance-totals { grid-template-columns: 1fr; }
+  .finance-totals strong { font-size: 26px; }
+  .player-actions { grid-template-columns: 1fr; }
+  .player-actions button { width: 100%; }
+}

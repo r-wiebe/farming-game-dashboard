@@ -12,6 +12,7 @@ import {
   harvestAmount,
   interestDue,
   interestDueAtRate,
+  movePlayer,
   startingAssets,
   winEligible,
   type Player,
@@ -43,6 +44,17 @@ test("net worth includes asset value and subtracts notes", () => {
   });
   assert.equal(assetValue(x), 20000);
   assert.equal(netWorth(x), 29000);
+});
+test("host can adjust player order without changing the players", () => {
+  const players = [{ id: "one" }, { id: "two" }, { id: "three" }];
+  assert.deepEqual(
+    movePlayer(players, "three", "up").map((player) => player.id),
+    ["one", "three", "two"],
+  );
+  assert.deepEqual(
+    movePlayer(players, "one", "up").map((player) => player.id),
+    ["one", "two", "three"],
+  );
 });
 test("matching asset purchases consolidate into one quantity", () => {
   const assets = consolidateAssets([

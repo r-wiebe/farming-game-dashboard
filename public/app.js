@@ -508,7 +508,37 @@ function addDashboard() {
   card.closest(".two").classList.add("game-layout");
   card.closest("section").classList.add("dashboard-column");
   card.closest(".two").querySelector("aside").classList.add("activity-panel");
-  card.innerHTML = `<div class="dashboard-head"><div><span class="eyebrow" style="color:#8a5a08">GAME IN PROGRESS · PLAYING ORDER</span><h2>Cash & debt</h2></div><div class="dashboard-actions"><button id="pause">${state.paused ? "Resume" : "Pause"}</button><button id="undo" class="danger">Undo latest</button><button id="export">Save file</button></div></div><div class="turn-banner"><span>Current turn</span><strong>${current?.name || "No active player"}</strong><button id="next-turn">Next player</button></div><div class="summary-grid">${players.map((p, i) => `<div class="cash-card ${state.currentPlayerId === p.id ? "active-turn" : ""}"><span class="muted">${i + 1}. ${p.name}</span><div class="summary-value">${money(p.cash)}</div><span class="muted">CASH AVAILABLE</span><div class="negative">Debt ${money(p.debt)}</div></div>`).join("")}</div><h3>Net-worth progress to ${money(netWorthGoal)}</h3><div class="chart-list">${players.map((p) => `<div class="chart-row"><div class="chart-name">${p.name}</div><div class="progress-track" role="progressbar" aria-label="${p.name} net worth progress" aria-valuenow="${p.netWorth}" aria-valuemin="0" aria-valuemax="${netWorthGoal}"><div class="progress-fill" style="width:${Math.max(0, Math.min(100, (p.netWorth / netWorthGoal) * 100))}%"></div></div><div class="chart-value">${money(p.netWorth)}</div><div></div><div class="bar-group"><div class="metric-bar"><span>Cash</span><div class="metric-track"><div class="metric-fill" style="width:${((p.cash || 0) / maxMetric) * 100}%"></div></div><span>${money(p.cash)}</span></div><div class="metric-bar"><span>Assets</span><div class="metric-track"><div class="metric-fill" style="width:${(p.assetValue / maxMetric) * 100}%"></div></div><span>${money(p.assetValue)}</span></div><div class="metric-bar"><span>Debt</span><div class="metric-track" role="progressbar" aria-label="${p.name} debt against the $50,000 limit" aria-valuenow="${p.debt || 0}" aria-valuemin="0" aria-valuemax="50000"><div class="metric-fill debt" style="width:${Math.max(0, Math.min(100, ((p.debt || 0) / 50000) * 100))}%"></div></div><span>${money(p.debt)}</span></div></div><div></div></div>`).join("")}</div>`;
+  card.nextElementSibling?.remove();
+  const playerRows = players
+    .map(
+      (p, i) => `<article class="player-finance-row ${state.currentPlayerId === p.id ? "active-turn" : ""}">
+        <div class="player-identity">
+          <span class="muted">${i + 1}. PLAYING ORDER</span>
+          <h3>${p.name}</h3>
+          ${state.currentPlayerId === p.id ? '<span class="turn-badge">CURRENT TURN</span>' : ""}
+          <div class="order-buttons" aria-label="Change ${p.name} playing order">
+            <button class="move secondary" data-id="${p.id}" data-direction="up" ${i === 0 ? "disabled" : ""} aria-label="Move ${p.name} earlier">↑</button>
+            <button class="move secondary" data-id="${p.id}" data-direction="down" ${i === players.length - 1 ? "disabled" : ""} aria-label="Move ${p.name} later">↓</button>
+          </div>
+        </div>
+        <div class="finance-totals">
+          <div><span class="finance-label">CASH AVAILABLE</span><strong class="cash-total">${money(p.cash)}</strong></div>
+          <div><span class="finance-label">BANK NOTES</span><strong class="debt-total">${money(p.debt)}</strong></div>
+          <div><span class="finance-label">NET WORTH</span><strong>${money(p.netWorth)}</strong></div>
+        </div>
+        <div class="finance-graphs">
+          <div class="player-progress"><div class="progress-track" role="progressbar" aria-label="${p.name} net worth progress" aria-valuenow="${p.netWorth}" aria-valuemin="0" aria-valuemax="${netWorthGoal}"><div class="progress-fill" style="width:${Math.max(0, Math.min(100, (p.netWorth / netWorthGoal) * 100))}%"></div></div><span>${money(p.netWorth)} / ${money(netWorthGoal)}</span></div>
+          <div class="bar-group">
+            <div class="metric-bar"><span>Cash</span><div class="metric-track"><div class="metric-fill" style="width:${((p.cash || 0) / maxMetric) * 100}%"></div></div><span>${money(p.cash)}</span></div>
+            <div class="metric-bar"><span>Assets</span><div class="metric-track"><div class="metric-fill" style="width:${(p.assetValue / maxMetric) * 100}%"></div></div><span>${money(p.assetValue)}</span></div>
+            <div class="metric-bar"><span>Debt</span><div class="metric-track" role="progressbar" aria-label="${p.name} debt against the $50,000 limit" aria-valuenow="${p.debt || 0}" aria-valuemin="0" aria-valuemax="50000"><div class="metric-fill debt" style="width:${Math.max(0, Math.min(100, ((p.debt || 0) / 50000) * 100))}%"></div></div><span>${money(p.debt)}</span></div>
+          </div>
+        </div>
+        <div class="player-actions"><span>${p.assets?.length || 0} assets<br>${p.auditPassed ? "Audit passed" : "Audit pending"}${p.winEligible ? "<br>WIN ELIGIBLE" : ""}</span><button class="edit" data-id="${p.id}">Correct player</button></div>
+      </article>`,
+    )
+    .join("");
+  card.innerHTML = `<div class="dashboard-head"><div><span class="eyebrow" style="color:#8a5a08">GAME IN PROGRESS · PLAYING ORDER</span><h2>Player finances</h2></div><div class="dashboard-actions"><button id="pause">${state.paused ? "Resume" : "Pause"}</button><button id="undo" class="danger">Undo latest</button><button id="export">Save file</button></div></div><div class="turn-banner"><span>Current turn</span><strong>${current?.name || "No active player"}</strong><button id="next-turn">Next player</button></div><h3>Net-worth goal: ${money(netWorthGoal)}</h3><div class="player-finance-list">${playerRows}</div>`;
   card.querySelectorAll(".progress-fill").forEach((bar, index) =>
     bar.classList.toggle("goal-reached", players[index].netWorth >= netWorthGoal),
   );
@@ -518,6 +548,19 @@ function addDashboard() {
     hostAction("/api/host/undo", {});
   document.querySelector("#next-turn").onclick = () =>
     hostAction("/api/host/turn", {});
+  document
+    .querySelectorAll(".edit")
+    .forEach((button) =>
+      (button.onclick = () => editPlayer(button.dataset.id)),
+    );
+  document.querySelectorAll(".move").forEach(
+    (button) =>
+      (button.onclick = () =>
+        hostAction("/api/host/order", {
+          playerId: button.dataset.id,
+          direction: button.dataset.direction,
+        })),
+  );
   document.querySelector("#export").onclick = async () => {
     const x = await api(`/api/host/export?code=${state.code}`);
     const a = document.createElement("a");

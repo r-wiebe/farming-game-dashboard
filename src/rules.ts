@@ -222,3 +222,17 @@ export function canRecordOffTurn(kind: TxKind, category = "") {
     )
   );
 }
+
+export function movePlayer<T extends { id: string }>(
+  players: T[],
+  playerId: string,
+  direction: "up" | "down",
+) {
+  const from = players.findIndex((player) => player.id === playerId);
+  if (from < 0) throw new Error("Player not found.");
+  const to = direction === "up" ? from - 1 : from + 1;
+  if (to < 0 || to >= players.length) return players;
+  const reordered = [...players];
+  [reordered[from], reordered[to]] = [reordered[to], reordered[from]];
+  return reordered;
+}

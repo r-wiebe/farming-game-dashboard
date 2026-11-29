@@ -17,6 +17,7 @@ import {
   validateTransaction,
   interestDue,
   interestDueAtRate,
+  movePlayer,
   startingAssets,
   winEligible,
   type Player,
@@ -492,6 +493,14 @@ const server = http.createServer(async (req, res) => {
       if (!a.host) return json(res, 403, { error: "Host access required." });
       if (u.pathname === "/api/host/turn" && req.method === "POST") {
         advanceTurn(g);
+        return json(res, 200, publicGame(g, undefined, true));
+      }
+      if (u.pathname === "/api/host/order" && req.method === "POST") {
+        if (b.direction !== "up" && b.direction !== "down")
+          return json(res, 400, { error: "Choose up or down." });
+        g.players = movePlayer(g.players, String(b.playerId), b.direction);
+        g.revision++;
+        save();
         return json(res, 200, publicGame(g, undefined, true));
       }
       if (u.pathname === "/api/host/pause" && req.method === "POST") {
