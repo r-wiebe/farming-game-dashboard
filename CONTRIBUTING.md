@@ -2,6 +2,8 @@
 
 Thanks for helping improve the local Farming Game dashboard.
 
+By submitting a contribution, you agree that it may be distributed under the repository's MIT License. Do not submit third-party game artwork, card text, rulebook pages, scans, or other material you do not have permission to license.
+
 ## Development
 
 1. Install Node.js 22.6 or newer.

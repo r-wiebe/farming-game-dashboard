@@ -2,7 +2,7 @@
 
 A local-only companion for the physical board game. The board, dice, cards, pieces, seasons, and turn order stay on the table; this app supplies private player ledgers, shared standings, bank-rule validation, local persistence, host correction, and undo.
 
-This is an independent fan-made companion and is not affiliated with or endorsed by the publisher or rights holders of The Farming Game. It does not include the board, cards, artwork, or other physical game materials.
+This is an independent, unofficial companion and is not affiliated with or endorsed by the publisher or rights holders of The Farming Game. A separately purchased physical copy of the game is required. This repository does not include or replace the board, cards, artwork, instructions, pieces, or other physical game materials. See [NOTICE.md](NOTICE.md) for trademark and copyright details.
 
 ## Start and join
 
@@ -14,6 +14,14 @@ npm start
 ```
 
 Open the printed `Host` address on this computer and choose **Start new game**. The host screen displays a four-digit code. On each phone or tablet, open the printed `Players` URL while connected to the same Wi-Fi, enter that code and a name, and join. If a phone cannot connect, allow incoming Node connections in the computer firewall and confirm both devices are on the same non-guest Wi-Fi. Guest networks often block device-to-device traffic.
+
+### Setup with a coding assistant
+
+Codex, Claude Code, Cursor, or another coding assistant can set up the repository from this instruction:
+
+> Install the dependencies, run the complete verification suite, start the local server, and report the Host and Players addresses. Keep the app local-only, do not expose it to the public internet, and do not modify or commit anything under `data/`.
+
+The expected commands are `npm install`, `npm run build`, and `npm start`.
 
 ## Operation
 
@@ -45,3 +53,7 @@ This runs syntax/type-stripping checks, lint, and the financial-rule test suite.
 ## Contributing
 
 Read [CONTRIBUTING.md](CONTRIBUTING.md) before submitting a change. Security concerns should follow [SECURITY.md](SECURITY.md).
+
+## License
+
+The original dashboard software is available under the [MIT License](LICENSE). That license does not cover The Farming Game name, game materials, artwork, instructions, or other third-party intellectual property described in [NOTICE.md](NOTICE.md).

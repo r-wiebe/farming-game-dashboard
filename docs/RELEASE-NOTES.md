@@ -19,7 +19,9 @@
 
 ### Changed
 
+- The app’s start/join and host-code screens now clearly state that every device must use the same local, non-guest Wi-Fi network.
 - Public-repository documentation now explains installation, local-data privacy, contribution checks, security reporting, and the project’s independent fan-made status.
+- The original dashboard code is MIT licensed, with a separate notice clarifying that the physical game, trademarks, and copyrighted game materials are not included or licensed.
 - The host player list now rotates with the turn: the current player stays on top and the player who just finished moves to the bottom.
 - The host dashboard now merges each player’s cash, debt, net worth, graphs, status, and correction control into one compact row, highlights the current turn, and lets the host adjust playing order.
 - A player’s net-worth progress bar turns green when they reach or exceed the $250,000 goal.
