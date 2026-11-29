@@ -1,0 +1,36 @@
+.metric-line {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.metric-line .compact {
+  min-height: 44px;
+  padding: 8px 14px;
+}
+
+dialog {
+  width: min(92vw, 440px);
+  border: 1px solid #ded7c7;
+  border-radius: 16px;
+  padding: 20px;
+  background: var(--paper);
+  color: inherit;
+  box-shadow: 0 20px 70px #17241d55;
+}
+
+dialog::backdrop {
+  background: #17241daa;
+  backdrop-filter: blur(2px);
+}
+
+dialog h2 {
+  margin-top: 4px;
+}
+
+@media (max-width: 760px) {
+  dialog {
+    padding: 16px;
+  }
+}

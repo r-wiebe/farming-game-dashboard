@@ -4,6 +4,7 @@
 
 ### Added
 
+- Players can open a payoff modal beside their bank-note balance and record a full or partial debt payment.
 - Active players can choose bank-note interest, enter a percentage, and add the calculated expense against their own debt to the current turn.
 - Active players now see every item added during the current turn and the net cash gained or lost before finishing; the summary persists through refreshes and server restarts.
 - Asset purchase presets now include wheat and hay at $2,000 per acre, fruit at $5,000 per acre, cows at $500 each, $10,000 tractors and harvesters, and the four confirmed lifetime ridge leases.

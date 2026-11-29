@@ -287,6 +287,20 @@ const server = http.createServer(async (req, res) => {
         return json(res, 401, { error: "Invalid game token." });
       if (u.pathname === "/api/state")
         return json(res, 200, publicGame(g, a.player, a.host));
+      if (u.pathname === "/api/payoff" && req.method === "POST") {
+        if (g.paused) return json(res, 409, { error: "Game is paused." });
+        if (!a.player)
+          return json(res, 403, { error: "Player access required." });
+        apply(
+          g,
+          a.player,
+          "repay",
+          Number(b.amount),
+          "Bank-note payoff",
+          {},
+        );
+        return json(res, 201, publicGame(g, a.player, false));
+      }
       if (u.pathname === "/api/transactions" && req.method === "POST") {
         if (g.paused && !a.host)
           return json(res, 409, { error: "Game is paused." });
