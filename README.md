@@ -40,7 +40,7 @@ The expected commands are `npm install`, `npm run build`, and `npm start`.
 - Players record card/board income, expenses, purchases, ordinary borrowing, repayments, harvest proceeds, and interest. Private cash, notes, assets, and records appear only to that player and the host.
 - Every player starts with $5,000 cash, a $5,000 bank note, 10 acres of grain, and 10 acres of hay. Grain and hay are valued at $2,000 per acre.
 - Host sees standings and public activity, and can pause, undo the latest transaction, correct a player, mark audits, and eliminate a bankrupt player.
-- Games persist automatically in `data/games.json` after every change and survive refreshes or server restarts. Browser tokens reconnect each device. **Save file** downloads a portable JSON snapshot. To restore it, open `/restore.html` in the same host browser, choose the JSON save, and press **Restore game**. This advanced control stays outside the player flow.
+- Games persist automatically in `data/games.json` after every change and survive refreshes or server restarts. On the host computer, the start screen lists saved games with their players, current turn, and last-played time so the host can resume one. **Save file** still downloads a portable JSON backup; `/restore.html` restores that backup when needed.
 - The app enforces 20% purchase down payments, the $50,000 ordinary credit ceiling, available cash, 10% bank-note interest, harvest arithmetic, and the audited $250,000 win threshold. New-game setup can optionally replace that threshold with a house-rule net-worth goal. Calendar years remain on the physical board and are not recorded in the app. Refinancing and physical card/board outcomes remain host-supervised because the app cannot observe the board.
 
 ## Verification

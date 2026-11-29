@@ -5,6 +5,10 @@ import os from "node:os";
 import crypto from "node:crypto";
 import QRCode from "qrcode";
 import {
+  isLoopbackAddress,
+  savedGameSummaries,
+} from "./saved-games.ts";
+import {
   ASSET_CATALOG,
   STARTING_ACRE_VALUE,
   STARTING_CASH,
@@ -29,6 +33,7 @@ type Game = {
   code: string;
   hostToken: string;
   createdAt: string;
+  updatedAt?: string;
   paused: boolean;
   players: Player[];
   transactions: Transaction[];
@@ -91,6 +96,10 @@ const save = () => {
   const tmp = stateFile + ".tmp";
   fs.writeFileSync(tmp, JSON.stringify(games, null, 2));
   fs.renameSync(tmp, stateFile);
+};
+const markChanged = (game: Game) => {
+  game.revision++;
+  game.updatedAt = new Date().toISOString();
 };
 const id = () => crypto.randomUUID();
 const token = () => crypto.randomBytes(18).toString("base64url");
@@ -178,7 +187,7 @@ function advanceTurn(g: Game) {
   g.currentPlayerId = eligible[(current + 1) % eligible.length]?.id;
   g.currentTurnTransactionIds = [];
   g.currentTurnDescription = "";
-  g.revision++;
+  markChanged(g);
   save();
 }
 await QRCode.toFile(path.join(root, "public", "join-qr.svg"), joinUrl, {
@@ -257,7 +266,7 @@ function apply(
     g.currentTurnTransactionIds ||= [];
     g.currentTurnTransactionIds.push(tx.id);
   }
-  g.revision++;
+  markChanged(g);
   if (persist) save();
   return tx;
 }
@@ -267,17 +276,27 @@ const server = http.createServer(async (req, res) => {
     const u = new URL(req.url || "/", `http://${req.headers.host}`);
     if (u.pathname.startsWith("/api/")) {
       const b = req.method === "GET" ? {} : await body(req);
+      if (
+        u.pathname === "/api/host/saved-games" &&
+        req.method === "GET"
+      ) {
+        if (!isLoopbackAddress(req.socket.remoteAddress))
+          return json(res, 403, { error: "Saved games are only available on the host computer." });
+        return json(res, 200, { games: savedGameSummaries(games) });
+      }
       if (u.pathname === "/api/games" && req.method === "POST") {
         const netWorthGoal = Number(b.netWorthGoal ?? WIN_NET_ASSETS);
         if (!Number.isFinite(netWorthGoal) || netWorthGoal <= 0)
           return json(res, 400, {
             error: "Net-worth goal must be greater than zero.",
           });
-        const c = code(),
+        const now = new Date().toISOString(),
+          c = code(),
           g: Game = {
             code: c,
             hostToken: token(),
-            createdAt: new Date().toISOString(),
+            createdAt: now,
+            updatedAt: now,
             paused: false,
             players: [],
             transactions: [],
@@ -313,7 +332,7 @@ const server = http.createServer(async (req, res) => {
         };
         g.players.push(p);
         if (!g.currentPlayerId) g.currentPlayerId = p.id;
-        g.revision++;
+        markChanged(g);
         save();
         return json(res, 201, { token: p.token, playerId: p.id });
       }
@@ -504,13 +523,13 @@ const server = http.createServer(async (req, res) => {
           b.direction,
           g.currentPlayerId,
         );
-        g.revision++;
+        markChanged(g);
         save();
         return json(res, 200, publicGame(g, undefined, true));
       }
       if (u.pathname === "/api/host/pause" && req.method === "POST") {
         g.paused = Boolean(b.paused);
-        g.revision++;
+        markChanged(g);
         save();
         return json(res, 200, publicGame(g, undefined, true));
       }
@@ -519,7 +538,7 @@ const server = http.createServer(async (req, res) => {
         if (!p) throw Error("Player not found.");
         for (const k of ["name", "cash", "debt", "eliminated", "auditPassed"])
           if (k in b) (p as any)[k] = b[k];
-        g.revision++;
+        markChanged(g);
         save();
         return json(res, 200, publicGame(g, undefined, true));
       }
@@ -542,7 +561,7 @@ const server = http.createServer(async (req, res) => {
         };
         tx.reversedBy = undo.id;
         g.transactions.push(undo);
-        g.revision++;
+        markChanged(g);
         save();
         return json(res, 200, publicGame(g, undefined, true));
       }
@@ -557,7 +576,7 @@ const server = http.createServer(async (req, res) => {
           throw Error("Invalid save file.");
         restored.hostToken = g.hostToken;
         games[c] = restored;
-        restored.revision++;
+        markChanged(restored);
         save();
         return json(res, 200, publicGame(restored, undefined, true));
       }

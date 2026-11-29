@@ -8,7 +8,7 @@
     "start": "node --experimental-strip-types src/server.ts",
     "dev": "node --watch --experimental-strip-types src/server.ts",
     "test": "node --experimental-strip-types --test test/*.test.ts",
-    "typecheck": "node --experimental-strip-types --check src/server.ts && node --experimental-strip-types --check src/rules.ts",
+    "typecheck": "node --experimental-strip-types --check src/server.ts && node --experimental-strip-types --check src/rules.ts && node --experimental-strip-types --check src/saved-games.ts",
     "lint": "node scripts/lint.mjs",
     "build": "npm run typecheck && npm run lint && npm test"
   },

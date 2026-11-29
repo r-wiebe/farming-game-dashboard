@@ -17,6 +17,10 @@ import {
   winEligible,
   type Player,
 } from "../src/rules.ts";
+import {
+  isLoopbackAddress,
+  savedGameSummaries,
+} from "../src/saved-games.ts";
 const p = (over: Partial<Player> = {}): Player => ({
   id: "p",
   token: "t",
@@ -27,6 +31,44 @@ const p = (over: Partial<Player> = {}): Player => ({
   eliminated: false,
   auditPassed: false,
   ...over,
+});
+test("saved games are summarized newest first for the host landing screen", () => {
+  const summaries = savedGameSummaries({
+    older: {
+      code: "1111",
+      hostToken: "older-token",
+      createdAt: "2026-01-01T12:00:00.000Z",
+      players: [{ id: "p1", name: "Alex" }],
+      transactions: [],
+      currentPlayerId: "p1",
+    },
+    newer: {
+      code: "2222",
+      hostToken: "newer-token",
+      createdAt: "2026-01-02T12:00:00.000Z",
+      updatedAt: "2026-01-03T12:00:00.000Z",
+      players: [
+        { id: "p2", name: "Jamie" },
+        { id: "p3", name: "Taylor" },
+      ],
+      transactions: [],
+      currentPlayerId: "p3",
+    },
+  });
+  assert.deepEqual(
+    summaries.map((game) => [game.code, game.currentPlayerName, game.playerCount]),
+    [
+      ["2222", "Taylor", 2],
+      ["1111", "Alex", 1],
+    ],
+  );
+  assert.equal(summaries[0].token, "newer-token");
+});
+test("saved-game access recognizes only loopback addresses", () => {
+  assert.equal(isLoopbackAddress("127.0.0.1"), true);
+  assert.equal(isLoopbackAddress("::1"), true);
+  assert.equal(isLoopbackAddress("::ffff:127.0.0.1"), true);
+  assert.equal(isLoopbackAddress("192.168.1.25"), false);
 });
 test("net worth includes asset value and subtracts notes", () => {
   const x = p({

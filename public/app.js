@@ -24,6 +24,14 @@ const money = (n) =>
     currency: "USD",
     maximumFractionDigits: 0,
   }).format(n || 0);
+const escapeHtml = (value) =>
+  String(value).replace(
+    /[&<>"']/g,
+    (character) =>
+      ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[
+        character
+      ],
+  );
 const msg = (s, bad = false) => {
   toast.textContent = s;
   toast.style.display = "block";
@@ -58,10 +66,11 @@ reset.onclick = () => {
 };
 function landing() {
   app.classList.remove("game-main");
-  app.innerHTML = `<section class="landing card stack"><div><span class="eyebrow" style="color:#8a5a08">PRIVATE LEDGER · SHARED STANDINGS</span><h2>Keep the board. Lose the math.</h2><p>Start a game on this computer, or join with the 4-digit code shown on the host screen.</p><p class="warning"><b>Same Wi-Fi required:</b> the host computer and every phone or tablet must be connected to the same local, non-guest Wi-Fi network.</p></div><form id="join" class="stack"><label>Game code<input name="code" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" placeholder="1234" required></label><label>Your name<input name="name" maxlength="30" autocomplete="name" required></label><button>Join game</button></form><div class="row"><span class="muted">Hosting on this computer?</span><button id="host" class="secondary">Start new game</button></div></section><dialog id="new-game-dialog"><form id="new-game" class="stack"><div><span class="eyebrow" style="color:#8a5a08">NEW GAME</span><h2>Choose the finish line</h2><p class="muted">The official net-worth goal is $250,000. Change it only when your group wants a house rule.</p></div><label>Net-worth goal<input name="netWorthGoal" type="number" min="1" step="1000" inputmode="numeric" value="250000" required></label><div class="row"><button>Start game</button><button type="button" id="cancel-new-game" class="secondary">Cancel</button></div></form></dialog>`;
+  app.innerHTML = `<section class="landing card stack"><div><span class="eyebrow" style="color:#8a5a08">PRIVATE LEDGER · SHARED STANDINGS</span><h2>Keep the board. Lose the math.</h2><p>Start a game on this computer, or join with the 4-digit code shown on the host screen.</p><p class="warning"><b>Same Wi-Fi required:</b> the host computer and every phone or tablet must be connected to the same local, non-guest Wi-Fi network.</p></div><section id="saved-games" class="saved-games hidden" aria-live="polite"></section><form id="join" class="stack"><label>Game code<input name="code" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" placeholder="1234" required></label><label>Your name<input name="name" maxlength="30" autocomplete="name" required></label><button>Join game</button></form><div class="row"><span class="muted">Hosting on this computer?</span><button id="host" class="secondary">Start new game</button></div></section><dialog id="new-game-dialog"><form id="new-game" class="stack"><div><span class="eyebrow" style="color:#8a5a08">NEW GAME</span><h2>Choose the finish line</h2><p class="muted">The official net-worth goal is $250,000. Change it only when your group wants a house rule.</p></div><label>Net-worth goal<input name="netWorthGoal" type="number" min="1" step="1000" inputmode="numeric" value="250000" required></label><div class="row"><button>Start game</button><button type="button" id="cancel-new-game" class="secondary">Cancel</button></div></form></dialog>`;
   const newGameDialog = document.querySelector("#new-game-dialog");
   document.querySelector("#host").onclick = () => newGameDialog.showModal();
   document.querySelector("#cancel-new-game").onclick = () => newGameDialog.close();
+  loadSavedGames();
   document.querySelector("#new-game").onsubmit = async (event) => {
     event.preventDefault();
     try {
@@ -93,6 +102,39 @@ function landing() {
       msg(e.message, true);
     }
   };
+}
+async function loadSavedGames() {
+  try {
+    const response = await api("/api/host/saved-games");
+    if (!response.games.length) return;
+    const section = document.querySelector("#saved-games");
+    section.classList.remove("hidden");
+    section.innerHTML = `<div><span class="eyebrow" style="color:#8a5a08">SAVED ON THIS COMPUTER</span><h3>Continue a saved game</h3></div><div class="saved-game-list">${response.games
+      .map((game) => {
+        const names = game.playerNames.length
+          ? game.playerNames.map(escapeHtml).join(", ")
+          : "Waiting for players";
+        const lastPlayed = new Date(game.lastPlayedAt).toLocaleString([], {
+          month: "short",
+          day: "numeric",
+          hour: "numeric",
+          minute: "2-digit",
+        });
+        return `<article class="saved-game-row"><div><strong>${names}</strong><span class="muted">${game.playerCount} ${game.playerCount === 1 ? "player" : "players"} · Current turn: ${escapeHtml(game.currentPlayerName)}<br>Last played ${lastPlayed} · Code ${game.code}</span></div><button type="button" class="resume-game" data-code="${game.code}">Resume</button></article>`;
+      })
+      .join("")}</div>`;
+    section.querySelectorAll(".resume-game").forEach((button) => {
+      button.onclick = () => {
+        const game = response.games.find(
+          (candidate) => candidate.code === button.dataset.code,
+        );
+        save({ role: "host", code: game.code, token: game.token });
+      };
+    });
+  } catch (error) {
+    if (!String(error.message).includes("host computer"))
+      msg("Saved games could not be loaded.", true);
+  }
 }
 async function load() {
   try {
