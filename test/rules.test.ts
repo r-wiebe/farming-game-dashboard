@@ -137,6 +137,7 @@ test("asset catalog uses the confirmed board values", () => {
     {
       grain: 2000,
       hay: 2000,
+      "hay-inheritance": 2000,
       fruit: 5000,
       cow: 500,
       tractor: 10000,
@@ -146,6 +147,25 @@ test("asset catalog uses the confirmed board values", () => {
       cascade: 40000,
       toppenish: 50000,
     },
+  );
+});
+test("Uncle Bert's Hay inheritance requires $10,000 cash and adds standard-value Hay", () => {
+  assert.doesNotThrow(() =>
+    validateTransaction(p({ cash: 10000 }), "purchase", 10000, {
+      assetKey: "hay-inheritance",
+      price: 10000,
+      downPayment: 10000,
+      quantity: 10,
+    }),
+  );
+  assert.throws(() =>
+    validateTransaction(p({ cash: 10000 }), "purchase", 2000, {
+      assetKey: "hay-inheritance",
+      price: 10000,
+      downPayment: 2000,
+      quantity: 10,
+    }),
+    /full cash payment/,
   );
 });
 test("catalog purchases reject altered board values", () => {

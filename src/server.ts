@@ -219,7 +219,8 @@ function apply(
       name: catalogAsset?.name || String(meta.name || "Asset"),
       category: (catalogAsset?.category || String(meta.category || "other")) as any,
       quantity: Number(meta.quantity || 1),
-      unitValue: price / Number(meta.quantity || 1),
+      unitValue:
+        catalogAsset?.unitValue || price / Number(meta.quantity || 1),
     }]);
   }
   if (kind === "asset-adjust") {

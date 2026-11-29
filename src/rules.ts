@@ -46,9 +46,19 @@ export const MIN_DOWN_PAYMENT = 0.2;
 export const NOTE_INTEREST_RATE = 0.1;
 export const WIN_NET_ASSETS = 250_000;
 export const STARTING_ACRE_VALUE = 2_000;
-export const ASSET_CATALOG = [
+type AssetCatalogItem = {
+  key: string;
+  name: string;
+  category: AssetCategory;
+  unitValue: number;
+  purchaseUnitValue?: number;
+  fixedQuantity?: number;
+  cashOnly?: boolean;
+};
+export const ASSET_CATALOG: readonly AssetCatalogItem[] = [
   { key: "grain", name: "Grain", category: "grain", unitValue: 2_000 },
   { key: "hay", name: "Hay", category: "hay", unitValue: 2_000 },
+  { key: "hay-inheritance", name: "Hay", category: "hay", unitValue: 2_000, purchaseUnitValue: 1_000, fixedQuantity: 10, cashOnly: true },
   { key: "fruit", name: "Fruit", category: "fruit", unitValue: 5_000 },
   { key: "cow", name: "Cow", category: "cattle", unitValue: 500 },
   { key: "tractor", name: "Tractor", category: "equipment", unitValue: 10_000 },
@@ -148,9 +158,20 @@ export function validateTransaction(
     validateMoney(downPayment);
     if (
       catalogAsset &&
-      price !== catalogAsset.unitValue * Number(meta.quantity || 1)
+      price !==
+        (catalogAsset.purchaseUnitValue ?? catalogAsset.unitValue) *
+          Number(meta.quantity || 1)
     )
       throw new Error(`${catalogAsset.name} must use its board value.`);
+    if (
+      catalogAsset?.fixedQuantity &&
+      Number(meta.quantity) !== catalogAsset.fixedQuantity
+    )
+      throw new Error(
+        `${catalogAsset.name} purchase requires ${catalogAsset.fixedQuantity} acres.`,
+      );
+    if (catalogAsset?.cashOnly && downPayment !== price)
+      throw new Error("Uncle Bert's Hay inheritance requires full cash payment.");
     if (downPayment + 0.001 < price * MIN_DOWN_PAYMENT && !meta.hostOverride)
       throw new Error("Purchases require at least 20% down.");
     if (downPayment > player.cash)

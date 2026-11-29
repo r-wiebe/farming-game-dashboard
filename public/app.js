@@ -8,6 +8,7 @@ let session = JSON.parse(localStorage.getItem("farm-session") || "null"),
 const assetCatalog = [
   ["grain", "Grain", "grain", 2000],
   ["hay", "Hay", "hay", 2000],
+  ["hay-inheritance", "Hay", "hay", 1000, 10, 2000, true, "Uncle Bert inheritance — 10 acres Hay"],
   ["fruit", "Fruit", "fruit", 5000],
   ["cow", "Cow", "cattle", 500],
   ["tractor", "Tractor", "equipment", 10000],
@@ -282,7 +283,7 @@ function player() {
   const extras = () =>
     (extra.innerHTML =
       kind.value === "purchase"
-        ? `<div class="stack"><label>Asset<select id="asset-preset" name="assetKey" required><option value="">Choose an asset</option>${assetCatalog.map(([key, name, , value]) => `<option value="${key}">${name} — ${money(value)} each</option>`).join("")}<option value="custom">Other asset</option></select></label><div id="custom-asset" class="stack hidden"><label>Asset name<input name="assetName"></label><label>Category<select name="category">${isTurn ? "<option>land</option><option>grain</option><option>hay</option><option>fruit</option><option>cattle</option><option>equipment</option><option>other</option>" : '<option value="land">Land</option><option value="grain">Grain acres</option><option value="hay">Hay acres</option><option value="fruit">Fruit acres</option><option value="cattle">Cows</option><option value="equipment">Equipment</option>'}</select></label></div><label>Quantity<input name="quantity" type="number" min="1" step="1" value="1"></label><label>Total price<input name="price" type="number" min=".01" step=".01" required></label><label>Down payment<input name="downPayment" type="number" min=".01" step=".01" required></label></div>`
+        ? `<div class="stack"><label>Asset<select id="asset-preset" name="assetKey" required><option value="">Choose an asset</option>${assetCatalog.map(([key, name, , value, fixedQuantity, , , label]) => `<option value="${key}">${label || name} — ${fixedQuantity ? money(value * fixedQuantity) : `${money(value)} each`}</option>`).join("")}<option value="custom">Other asset</option></select></label><div id="custom-asset" class="stack hidden"><label>Asset name<input name="assetName"></label><label>Category<select name="category">${isTurn ? "<option>land</option><option>grain</option><option>hay</option><option>fruit</option><option>cattle</option><option>equipment</option><option>other</option>" : '<option value="land">Land</option><option value="grain">Grain acres</option><option value="hay">Hay acres</option><option value="fruit">Fruit acres</option><option value="cattle">Cows</option><option value="equipment">Equipment</option>'}</select></label></div><label>Quantity<input name="quantity" type="number" min="1" step="1" value="1"></label><label>Total price<input name="price" type="number" min=".01" step=".01" required></label><label>Down payment<input name="downPayment" type="number" min=".01" step=".01" required></label></div>`
         : kind.value === "interest"
           ? `<div class="stack"><label>Interest percentage<input name="percentage" type="number" min=".01" step=".01" inputmode="decimal" required></label><div class="turn-description"><span class="muted">Applied to your ${money(me.debt)} bank note</span><strong id="interest-preview">Enter a percentage</strong></div></div>`
           : "");
@@ -297,8 +298,13 @@ function player() {
     const updatePrice = () => {
       const asset = assetCatalog.find(([key]) => key === preset.value);
       if (asset) {
+        if (asset[4]) quantity.value = asset[4];
+        quantity.readOnly = Boolean(asset[4]);
         price.value = asset[3] * Number(quantity.value || 1);
-        downPayment.value = Math.ceil(Number(price.value) * 0.2);
+        downPayment.value = asset[6]
+          ? price.value
+          : Math.ceil(Number(price.value) * 0.2);
+        downPayment.readOnly = Boolean(asset[6]);
       }
     };
     preset.onchange = () => {
@@ -307,7 +313,11 @@ function player() {
       customFields.classList.toggle("hidden", !custom);
       form.elements.assetName.required = custom;
       price.readOnly = Boolean(asset);
-      if (!asset) return;
+      if (!asset) {
+        quantity.readOnly = false;
+        downPayment.readOnly = false;
+        return;
+      }
       form.elements.assetName.value = asset[1];
       form.elements.category.value = asset[2];
       updatePrice();
