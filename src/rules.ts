@@ -110,6 +110,15 @@ export function consolidateAssets(assets: Asset[]) {
 export function netWorth(player: Player) {
   return player.cash + assetValue(player) - player.debt;
 }
+export function playersMatchingName<T extends { name: string }>(
+  players: T[],
+  name: string,
+) {
+  const normalizedName = name.trim().toLocaleLowerCase();
+  return players.filter(
+    (player) => player.name.trim().toLocaleLowerCase() === normalizedName,
+  );
+}
 export function validateMoney(amount: number) {
   if (
     !Number.isFinite(amount) ||

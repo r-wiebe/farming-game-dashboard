@@ -22,6 +22,7 @@ import {
   interestDue,
   interestDueAtRate,
   movePlayer,
+  playersMatchingName,
   startingAssets,
   winEligible,
   type Player,
@@ -314,12 +315,25 @@ const server = http.createServer(async (req, res) => {
       if (!g) return json(res, 404, { error: "Game not found." });
       const a = auth(g, req);
       if (u.pathname === "/api/join" && req.method === "POST") {
-        if (g.players.length >= 6)
-          return json(res, 409, { error: "This game already has 6 players." });
         const name = String(b.name || "")
           .trim()
           .slice(0, 30);
         if (!name) return json(res, 400, { error: "Name is required." });
+        const matchingPlayers = playersMatchingName(g.players, name);
+        if (matchingPlayers.length === 1) {
+          const existingPlayer = matchingPlayers[0];
+          return json(res, 200, {
+            token: existingPlayer.token,
+            playerId: existingPlayer.id,
+            rejoined: true,
+          });
+        }
+        if (matchingPlayers.length > 1)
+          return json(res, 409, {
+            error: "More than one player has that name. Ask the host to correct the duplicate before rejoining.",
+          });
+        if (g.players.length >= 6)
+          return json(res, 409, { error: "This game already has 6 players." });
         const p: Player = {
           id: id(),
           token: token(),

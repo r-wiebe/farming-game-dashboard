@@ -13,6 +13,7 @@ import {
   interestDue,
   interestDueAtRate,
   movePlayer,
+  playersMatchingName,
   startingAssets,
   winEligible,
   type Player,
@@ -69,6 +70,14 @@ test("saved-game access recognizes only loopback addresses", () => {
   assert.equal(isLoopbackAddress("::1"), true);
   assert.equal(isLoopbackAddress("::ffff:127.0.0.1"), true);
   assert.equal(isLoopbackAddress("192.168.1.25"), false);
+});
+test("an existing player name can reconnect without creating a duplicate", () => {
+  const players = [p({ id: "one", name: "Ryan Wiebe" }), p({ id: "two", name: "Ryan Yost" })];
+  assert.deepEqual(
+    playersMatchingName(players, "  ryan wiebe  ").map((player) => player.id),
+    ["one"],
+  );
+  assert.deepEqual(playersMatchingName(players, "New Player"), []);
 });
 test("net worth includes asset value and subtracts notes", () => {
   const x = p({

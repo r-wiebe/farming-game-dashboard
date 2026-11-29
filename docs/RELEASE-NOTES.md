@@ -50,6 +50,7 @@
 
 ### Fixed
 
+- Joining with an existing player's name now reconnects that device to the saved player instead of adding a duplicate player.
 - Purchase activity now names the asset and quantity bought instead of showing only the board space and payment.
 - The bank-note payoff button now stays aligned to the right of the balance row.
 - Host dashboard debt bars now use the $50,000 maximum player debt as their fixed scale.
