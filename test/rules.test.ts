@@ -110,12 +110,12 @@ test("win requires net assets, audit, and completed current year", () => {
   assert.equal(winEligible(x, false), false);
   assert.equal(winEligible(x, true), true);
 });
-test("new players receive ten acres each of wheat and hay valued at $2,000 per acre", () => {
+test("new players receive ten acres each of grain and hay valued at $2,000 per acre", () => {
   const assets = startingAssets();
   assert.deepEqual(
     assets.map((a) => [a.name, a.quantity, a.category, a.unitValue]),
     [
-      ["Wheat", 10, "grain", 2000],
+      ["Grain", 10, "grain", 2000],
       ["Hay", 10, "hay", 2000],
     ],
   );
@@ -135,7 +135,7 @@ test("asset catalog uses the confirmed board values", () => {
   assert.deepEqual(
     Object.fromEntries(ASSET_CATALOG.map((a) => [a.key, a.unitValue])),
     {
-      wheat: 2000,
+      grain: 2000,
       hay: 2000,
       fruit: 5000,
       cow: 500,

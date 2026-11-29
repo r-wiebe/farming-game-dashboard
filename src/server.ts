@@ -70,8 +70,11 @@ const save = () => {
       if (player.cash === STARTING_CASH && player.debt === 0 && untouched)
         player.debt = STARTING_DEBT;
       for (const asset of player.assets)
+        if (asset.name.trim().toLowerCase() === "wheat")
+          asset.name = "Grain";
+      for (const asset of player.assets)
         if (
-          (asset.name === "Wheat" || asset.name === "Hay") &&
+          (asset.name === "Grain" || asset.name === "Hay") &&
           asset.unitValue === 0
         )
           asset.unitValue = STARTING_ACRE_VALUE;
@@ -194,7 +197,9 @@ function apply(
   if (kind === "purchase") {
     const price = Number(meta.price || amount),
       down = Number(meta.downPayment || amount),
-      catalogAsset = ASSET_CATALOG.find((a) => a.key === meta.assetKey);
+      catalogAsset = ASSET_CATALOG.find(
+        (a) => a.key === (meta.assetKey === "wheat" ? "grain" : meta.assetKey),
+      );
     p.cash -= down;
     p.debt += price - down;
     p.assets = consolidateAssets([...p.assets, {

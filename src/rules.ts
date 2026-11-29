@@ -47,7 +47,7 @@ export const NOTE_INTEREST_RATE = 0.1;
 export const WIN_NET_ASSETS = 250_000;
 export const STARTING_ACRE_VALUE = 2_000;
 export const ASSET_CATALOG = [
-  { key: "wheat", name: "Wheat", category: "grain", unitValue: 2_000 },
+  { key: "grain", name: "Grain", category: "grain", unitValue: 2_000 },
   { key: "hay", name: "Hay", category: "hay", unitValue: 2_000 },
   { key: "fruit", name: "Fruit", category: "fruit", unitValue: 5_000 },
   { key: "cow", name: "Cow", category: "cattle", unitValue: 500 },
@@ -63,7 +63,7 @@ export function startingAssets(): Asset[] {
   return [
     {
       id: crypto.randomUUID(),
-      name: "Wheat",
+      name: "Grain",
       category: "grain",
       quantity: 10,
       unitValue: STARTING_ACRE_VALUE,
@@ -142,7 +142,8 @@ export function validateTransaction(
   if (kind === "purchase") {
     const price = Number(meta.price ?? amount);
     const downPayment = Number(meta.downPayment ?? amount);
-    const catalogAsset = ASSET_CATALOG.find((a) => a.key === meta.assetKey);
+    const assetKey = meta.assetKey === "wheat" ? "grain" : meta.assetKey;
+    const catalogAsset = ASSET_CATALOG.find((a) => a.key === assetKey);
     validateMoney(price);
     validateMoney(downPayment);
     if (

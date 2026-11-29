@@ -15,14 +15,14 @@ Open the printed `Host` address on this computer and choose **Start new game**. 
 ## Operation
 
 - Players record card/board income, expenses, purchases, ordinary borrowing, repayments, harvest proceeds, and interest. Private cash, notes, assets, and records appear only to that player and the host.
-- Every player starts with $5,000 cash, a $5,000 bank note, 10 acres of wheat, and 10 acres of hay. Wheat and hay are valued at $2,000 per acre.
+- Every player starts with $5,000 cash, a $5,000 bank note, 10 acres of grain, and 10 acres of hay. Grain and hay are valued at $2,000 per acre.
 - Host sees standings and public activity, and can pause, undo the latest transaction, correct a player, mark audits, and eliminate a bankrupt player.
 - Games persist automatically in `data/games.json` after every change and survive refreshes or server restarts. Browser tokens reconnect each device. **Save file** downloads a portable JSON snapshot. To restore it, open `/restore.html` in the same host browser, choose the JSON save, and press **Restore game**. This advanced control stays outside the player flow.
 - The app enforces 20% purchase down payments, the $50,000 ordinary credit ceiling, available cash, 10% bank-note interest, harvest arithmetic, and the audited $250,000 win threshold. Calendar years remain on the physical board and are not recorded in the app. Refinancing and physical card/board outcomes remain host-supervised because the app cannot observe the board.
 
 ## Source-rule interpretation
 
-The supplied instruction photos establish that 10 grain acres count as both grain and wheat, the same 10 fruit acres count as both cherries and apples, livestock sales do not use harvest-rate matching, and doubled harvest markers persist until that crop sells. These physical ownership/marker facts stay on the board; the app accepts the applicable acreage, rate, and doubled state, then validates the calculation. Bankruptcy requires bank refinancing and forced asset sales before elimination; because the photographed instructions do not provide a universal liquidation price table, the host records those transactions and may correct totals rather than the app inventing prices.
+The supplied instruction photos establish that the game calls wheat acreage “grain,” the same 10 fruit acres count as both cherries and apples, livestock sales do not use harvest-rate matching, and doubled harvest markers persist until that crop sells. These physical ownership/marker facts stay on the board; the app accepts the applicable acreage, rate, and doubled state, then validates the calculation. Bankruptcy requires bank refinancing and forced asset sales before elimination; because the photographed instructions do not provide a universal liquidation price table, the host records those transactions and may correct totals rather than the app inventing prices.
 
 ## Verification
 

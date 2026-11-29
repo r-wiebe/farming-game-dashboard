@@ -7,16 +7,17 @@
 - Players can open a payoff modal beside their bank-note balance and record a full or partial debt payment.
 - Active players can choose bank-note interest, enter a percentage, and add the calculated expense against their own debt to the current turn.
 - Active players now see every item added during the current turn and the net cash gained or lost before finishing; the summary persists through refreshes and server restarts.
-- Asset purchase presets now include wheat and hay at $2,000 per acre, fruit at $5,000 per acre, cows at $500 each, $10,000 tractors and harvesters, and the four confirmed lifetime ridge leases.
-- Players can buy wheat, hay, and fruit acreage between turns, along with cows, equipment, and land.
+- Asset purchase presets now include grain and hay at $2,000 per acre, fruit at $5,000 per acre, cows at $500 each, $10,000 tractors and harvesters, and the four confirmed lifetime ridge leases.
+- Players can buy grain, hay, and fruit acreage between turns, along with cows, equipment, and land.
 - New players begin with $5,000 cash and a $5,000 bank note.
 - In-progress host dashboard keeps players in playing order, emphasizes available cash and debt, and shows net-worth progress as secondary context.
-- New players begin with 10 acres each of wheat and hay, valued at $2,000 per acre.
+- New players begin with 10 acres each of grain and hay, valued at $2,000 per acre.
 - Host dashboard QR code for opening the local join page directly from a phone.
 - Local Farming Game dashboard with private phone ledgers, shared host standings, a four-digit join code, automatic financial rule checks, local save/resume, host corrections, and undo.
 
 ### Changed
 
+- Wheat is now consistently called Grain, and existing Wheat and Grain holdings merge into one Grain quantity without changing their value.
 - Turn descriptions now use Month and Week buttons; regular months offer weeks 1–4, while Christmas Vacation, Spring Planting, Independence Day Bash, and Harvest Moon require no week.
 - Income and Expense are now large one-tap turn buttons, while less common transaction types remain under More options.
 - Buying more of an already-owned matching asset now increases its quantity instead of creating another asset line.
