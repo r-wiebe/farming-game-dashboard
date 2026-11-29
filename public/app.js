@@ -236,12 +236,17 @@ function player() {
       picker.querySelector(".close-picker").onclick = () => picker.close();
       picker.querySelectorAll("[data-choice]").forEach((button) => {
         button.onclick = () => {
-          choose(button.dataset.choice);
           picker.close();
+          choose(button.dataset.choice);
         };
       });
       picker.showModal();
     };
+    const chooseWeek = () =>
+      showChoices("Choose week", ["1", "2", "3", "4"], (week) => {
+        weekButton.textContent = `Week ${week}`;
+        boardSpaceValue.value = `${selectedMonth} · Week ${week}`;
+      });
     monthButton.onclick = () =>
       showChoices("Choose month or special space", [...regularMonths, ...specialSpaces], (choice) => {
         selectedMonth = choice;
@@ -254,13 +259,10 @@ function player() {
           weekButton.textContent = "Week";
           weekButton.disabled = false;
           weekButton.classList.remove("hidden");
+          chooseWeek();
         }
       });
-    weekButton.onclick = () =>
-      showChoices("Choose week", ["1", "2", "3", "4"], (week) => {
-        weekButton.textContent = `Week ${week}`;
-        boardSpaceValue.value = `${selectedMonth} · Week ${week}`;
-      });
+    weekButton.onclick = chooseWeek;
   }
   const kindSelect = document.querySelector("#kind"),
     extra = document.querySelector("#extra");

@@ -18,6 +18,7 @@
 
 ### Changed
 
+- Choosing a regular month now immediately opens the Week 1–4 chooser.
 - Asset purchases no longer require a Month and Week; the board-space picker stays available for the other turn items.
 - Wheat is now consistently called Grain, and existing Wheat and Grain holdings merge into one Grain quantity without changing their value.
 - Turn descriptions now use Month and Week buttons; regular months offer weeks 1–4, while Christmas Vacation, Spring Planting, Independence Day Bash, and Harvest Moon require no week.
