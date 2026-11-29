@@ -82,6 +82,7 @@ async function load() {
 function feed() {
   return `<div class="feed">${
     state.transactions
+      .filter((t) => !t.reversedBy && !t.note.startsWith("Undo:"))
       .map((t) => {
         const p = state.players.find((p) => p.id === t.playerId);
         return `<div class="feed-item"><b>${p?.name || "Player"}</b> · ${t.kind}<div>${t.note || "Game transaction"} — ${money(t.amount)}</div><span class="muted">${new Date(t.at).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}${t.reversedBy ? " · undone" : ""}</span></div>`;
@@ -145,7 +146,7 @@ function player() {
   const typeOptions = isTurn
     ? '<option value="income">Income / card payment</option><option value="expense">Expense</option><option value="purchase">Purchase asset</option><option value="borrow">Borrow from bank</option><option value="repay">Repay bank note</option><option value="harvest">Harvest proceeds</option>'
     : '<option value="purchase">Buy acres, cows, or equipment</option>';
-  app.innerHTML = `<div class="stack"><section class="card"><span class="eyebrow" style="color:#8a5a08">${state.paused ? "GAME PAUSED" : isTurn ? "YOUR TURN" : "WAITING FOR YOUR TURN"}</span><h2>${me.name}</h2><div class="grid"><div><div class="metric positive">${money(me.cash)}</div><span class="muted">Cash available</span></div><div><div class="metric negative">${money(me.debt)}</div><span class="muted">Bank notes</span></div><div><div class="metric">${money(me.netWorth)}</div><span class="muted">Net worth</span></div><div><div class="metric">${money(me.assetValue)}</div><span class="muted">Assets</span></div></div></section><div class="two"><section class="card"><h2>${isTurn ? "Add turn item" : "Off-turn purchase"}</h2><form id="tx" class="stack"><label>Type<select name="kind" id="kind">${typeOptions}</select></label><label>Amount<input name="amount" type="number" min=".01" step=".01" inputmode="decimal" required></label><label>Description<input name="note" maxlength="100" placeholder="Board space or card" required></label><div id="extra"></div><button ${state.paused ? "disabled" : ""}>${isTurn ? "Add item" : "Record purchase"}</button></form>${isTurn ? `<div class="row"><button id="interest" class="secondary" ${state.paused ? "disabled" : ""}>Add 10% interest</button><button id="finish" ${state.paused ? "disabled" : ""}>Finish turn</button></div>` : '<p class="muted">While waiting, you may only buy additional acres, cows, or equipment.</p>'}</section><section class="card"><h2>Your assets</h2>${me.assets?.map((a) => `<div class="feed-item"><b>${a.name}</b><div>${a.quantity} × ${money(a.unitValue)} = ${money(a.quantity * a.unitValue)}</div></div>`).join("") || '<p class="muted">No purchased assets recorded yet.</p>'}<h2 style="margin-top:20px">Activity</h2>${feed()}</section></div></div>`;
+  app.innerHTML = `<div class="stack"><section class="card"><span class="eyebrow" style="color:#8a5a08">${state.paused ? "GAME PAUSED" : isTurn ? "YOUR TURN" : "WAITING FOR YOUR TURN"}</span><h2>${me.name}</h2><div class="grid"><div><div class="metric positive">${money(me.cash)}</div><span class="muted">Cash available</span></div><div><div class="metric negative">${money(me.debt)}</div><span class="muted">Bank notes</span></div><div><div class="metric">${money(me.netWorth)}</div><span class="muted">Net worth</span></div><div><div class="metric">${money(me.assetValue)}</div><span class="muted">Assets</span></div></div></section><div class="two"><section class="card"><h2>${isTurn ? "Add turn item" : "Off-turn purchase"}</h2><form id="tx" class="stack"><label>Type<select name="kind" id="kind">${typeOptions}</select></label><label>Amount<input name="amount" type="number" min=".01" step=".01" inputmode="decimal" required></label><label>Description<input name="note" maxlength="100" placeholder="Board space or card" required></label><div id="extra"></div><button ${state.paused ? "disabled" : ""}>${isTurn ? "Add item" : "Record purchase"}</button></form>${isTurn ? `<button id="finish" ${state.paused ? "disabled" : ""}>Finish turn</button>` : '<p class="muted">While waiting, you may only buy additional acres, cows, or equipment.</p>'}</section><section class="card"><h2>Your assets</h2>${me.assets?.map((a) => `<div class="feed-item"><b>${a.name}</b><div>${a.quantity} × ${money(a.unitValue)} = ${money(a.quantity * a.unitValue)}</div></div>`).join("") || '<p class="muted">No purchased assets recorded yet.</p>'}<h2 style="margin-top:20px">Activity</h2>${feed()}</section></div></div>`;
   const kind = document.querySelector("#kind"),
     extra = document.querySelector("#extra");
   const extras = () =>
@@ -158,19 +159,6 @@ function player() {
   kind.onchange = extras;
   extras();
   document.querySelector("#tx").onsubmit = submitTx;
-  if (isTurn)
-    document.querySelector("#interest").onclick = async () => {
-      try {
-        const x = await api("/api/interest", {
-          method: "POST",
-          body: JSON.stringify({ code: session.code }),
-        });
-        msg(x.due ? `Charged ${money(x.due)}` : "No bank notes owed");
-        load();
-      } catch (e) {
-        msg(e.message, true);
-      }
-    };
   if (isTurn)
     document.querySelector("#finish").onclick = async () => {
       try {
