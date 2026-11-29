@@ -44,6 +44,7 @@ reset.onclick = () => {
   render();
 };
 function landing() {
+  app.classList.remove("game-main");
   app.innerHTML = `<section class="landing card stack"><div><span class="eyebrow" style="color:#8a5a08">PRIVATE LEDGER · SHARED STANDINGS</span><h2>Keep the board. Lose the math.</h2><p>Start a game on this computer, or join with the 4-digit code shown on the host screen.</p></div><form id="join" class="stack"><label>Game code<input name="code" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" placeholder="1234" required></label><label>Your name<input name="name" maxlength="30" autocomplete="name" required></label><button>Join game</button></form><div class="row"><span class="muted">Hosting on this computer?</span><button id="host" class="secondary">Start new game</button></div></section>`;
   document.querySelector("#host").onclick = async () => {
     try {
@@ -221,6 +222,10 @@ function addDashboard() {
       1,
       ...players.flatMap((p) => [p.cash || 0, p.assetValue || 0, p.debt || 0]),
     );
+  app.classList.add("game-main");
+  card.closest(".two").classList.add("game-layout");
+  card.closest("section").classList.add("dashboard-column");
+  card.closest(".two").querySelector("aside").classList.add("activity-panel");
   card.innerHTML = `<div class="dashboard-head"><div><span class="eyebrow" style="color:#8a5a08">GAME IN PROGRESS · PLAYING ORDER</span><h2>Cash & debt</h2></div><div class="dashboard-actions"><button id="pause">${state.paused ? "Resume" : "Pause"}</button><button id="undo" class="danger">Undo latest</button><button id="export">Save file</button></div></div><div class="turn-banner"><span>Current turn</span><strong>${current?.name || "No active player"}</strong><button id="next-turn">Next player</button></div><div class="summary-grid">${players.map((p, i) => `<div class="cash-card ${state.currentPlayerId === p.id ? "active-turn" : ""}"><span class="muted">${i + 1}. ${p.name}</span><div class="summary-value">${money(p.cash)}</div><span class="muted">CASH AVAILABLE</span><div class="negative">Debt ${money(p.debt)}</div></div>`).join("")}</div><h3>Net-worth progress to $250,000</h3><div class="chart-list">${players.map((p) => `<div class="chart-row"><div class="chart-name">${p.name}</div><div class="progress-track" role="progressbar" aria-label="${p.name} net worth progress" aria-valuenow="${p.netWorth}" aria-valuemin="0" aria-valuemax="250000"><div class="progress-fill" style="width:${Math.max(0, Math.min(100, p.netWorth / 2500))}%"></div></div><div class="chart-value">${money(p.netWorth)}</div><div></div><div class="bar-group"><div class="metric-bar"><span>Cash</span><div class="metric-track"><div class="metric-fill" style="width:${((p.cash || 0) / maxMetric) * 100}%"></div></div><span>${money(p.cash)}</span></div><div class="metric-bar"><span>Assets</span><div class="metric-track"><div class="metric-fill" style="width:${(p.assetValue / maxMetric) * 100}%"></div></div><span>${money(p.assetValue)}</span></div><div class="metric-bar"><span>Debt</span><div class="metric-track"><div class="metric-fill debt" style="width:${((p.debt || 0) / maxMetric) * 100}%"></div></div><span>${money(p.debt)}</span></div></div><div></div></div>`).join("")}</div>`;
   document.querySelector("#pause").onclick = () =>
     hostAction("/api/host/pause", { paused: !state.paused });
