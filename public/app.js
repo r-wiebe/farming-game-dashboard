@@ -167,7 +167,7 @@ function player() {
     0,
   );
   const typeOptions = isTurn
-    ? '<option value="income">Income / card payment</option><option value="expense">Expense</option><option value="interest">Bank-note interest</option><option value="purchase">Purchase asset</option><option value="borrow">Borrow from bank</option><option value="repay">Repay bank note</option><option value="harvest">Harvest proceeds</option>'
+    ? '<option value="">Choose another type</option><option value="interest">Bank-note interest</option><option value="purchase">Purchase asset</option><option value="borrow">Borrow from bank</option><option value="repay">Repay bank note</option><option value="harvest">Harvest proceeds</option>'
     : '<option value="purchase">Buy acres, cows, or equipment</option>';
   const itemLabels = {
     income: "Income",
@@ -206,8 +206,24 @@ function player() {
       msg(error.message, true);
     }
   };
-  const kind = document.querySelector("#kind"),
+  const kindSelect = document.querySelector("#kind"),
     extra = document.querySelector("#extra");
+  let kind = kindSelect;
+  if (isTurn) {
+    kindSelect.removeAttribute("name");
+    const kindValue = document.createElement("input"),
+      quickKinds = document.createElement("div");
+    kindValue.type = "hidden";
+    kindValue.name = "kind";
+    kindValue.value = "income";
+    kindValue.id = "kind-value";
+    quickKinds.className = "quick-kinds";
+    quickKinds.innerHTML = '<span>Type</span><div class="quick-kind-buttons"><button type="button" data-kind="income">Income</button><button type="button" data-kind="expense">Expense</button></div>';
+    kindSelect.closest("label").firstChild.textContent = "More options";
+    kindSelect.closest("label").before(quickKinds);
+    document.querySelector("#tx").append(kindValue);
+    kind = kindValue;
+  }
   const extras = () =>
     (extra.innerHTML =
       kind.value === "purchase"
@@ -260,8 +276,25 @@ function player() {
           ? `${percentage.value}% interest expense: ${money(due)}`
           : "Enter a percentage";
       };
+    if (isTurn)
+      document.querySelectorAll(".quick-kind-buttons button").forEach((button) =>
+        button.classList.toggle("selected", button.dataset.kind === kind.value),
+      );
   };
-  kind.onchange = configureKind;
+  if (isTurn) {
+    document.querySelectorAll(".quick-kind-buttons button").forEach((button) => {
+      button.onclick = () => {
+        kind.value = button.dataset.kind;
+        kindSelect.value = "";
+        configureKind();
+      };
+    });
+    kindSelect.onchange = () => {
+      if (!kindSelect.value) return;
+      kind.value = kindSelect.value;
+      configureKind();
+    };
+  } else kind.onchange = configureKind;
   configureKind();
   document.querySelector("#tx").onsubmit = submitTx;
   document.querySelectorAll(".edit-turn-item").forEach((button) => {

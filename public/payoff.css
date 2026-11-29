@@ -35,3 +35,29 @@ dialog h2 {
     padding: 16px;
   }
 }
+
+.quick-kinds {
+  display: grid;
+  gap: 6px;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.quick-kind-buttons {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.quick-kind-buttons button {
+  min-height: 52px;
+  background: #e7e2d5;
+  color: var(--green);
+  border: 2px solid transparent;
+}
+
+.quick-kind-buttons button.selected {
+  background: var(--green);
+  color: white;
+  border-color: var(--green);
+}
