@@ -1,6 +1,6 @@
 # The Farming Game — Local Financial Dashboard
 
-A local-only companion for the physical board game. The board, dice, cards, pieces, seasons, and turn order stay on the table; this app supplies private player ledgers, shared standings, bank-rule validation, local persistence, host correction, and undo.
+A vibe-coded, local-only companion for the physical board game. The board, dice, cards, pieces, seasons, and turn order stay on the table; this app supplies private player ledgers, shared standings, bank-rule validation, local persistence, host correction, and undo.
 
 This is an independent, unofficial companion and is not affiliated with or endorsed by the publisher or rights holders of The Farming Game. A separately purchased physical copy of the game is required. This repository does not include or replace the board, cards, artwork, instructions, pieces, or other physical game materials. See [NOTICE.md](NOTICE.md) for trademark and copyright details.
 
