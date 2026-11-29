@@ -180,8 +180,10 @@ function player() {
   };
   const descriptionField =
     isTurn && state.currentTurnDescription
-      ? `<div class="turn-description"><span class="muted">Board space or card</span><strong>${state.currentTurnDescription}</strong></div>`
-      : '<label>Description<input name="note" maxlength="100" placeholder="Board space or card" required></label>';
+      ? `<div class="turn-description"><span class="muted">Board space</span><strong>${state.currentTurnDescription}</strong></div>`
+      : isTurn
+        ? '<div class="board-space-picker"><span>Board space</span><div class="board-space-buttons"><button type="button" id="choose-month" class="secondary">Month</button><button type="button" id="choose-week" class="secondary" disabled>Week</button></div><input type="hidden" name="note" id="board-space-value"></div>'
+        : "";
   const turnSummary = isTurn
     ? `<div class="turn-summary"><div class="turn-summary-head"><h3>This turn</h3><strong class="${turnNet >= 0 ? "positive" : "negative"}">${turnNet >= 0 ? "+" : "−"}${money(Math.abs(turnNet))}</strong></div>${turnItems.length ? turnItems.map((item) => { const effect = cashEffect(item); return `<div class="turn-summary-item" data-id="${item.id}"><span>${itemLabels[item.kind] || item.kind}</span><b class="${effect >= 0 ? "positive" : "negative"}">${effect >= 0 ? "+" : "−"}${money(Math.abs(effect))}</b><button type="button" class="edit-turn-item">Edit</button></div>`; }).join("") : '<p class="muted">No items added yet.</p>'}</div><div class="finish-panel"><span>Review the turn total, then finish.</span><button id="finish" ${state.paused ? "disabled" : ""}>Finish turn</button></div>`
     : '<p class="muted">While waiting, you may only buy additional acres, cows, or equipment.</p>';
@@ -206,6 +208,55 @@ function player() {
       msg(error.message, true);
     }
   };
+  if (isTurn && !state.currentTurnDescription) {
+    const regularMonths = [
+        "January", "February", "March", "April", "May", "June",
+        "July", "August", "September", "October", "November", "December",
+      ],
+      specialSpaces = [
+        "Christmas Vacation",
+        "Spring Planting",
+        "Independence Day Bash",
+        "Harvest Moon",
+      ],
+      monthButton = document.querySelector("#choose-month"),
+      weekButton = document.querySelector("#choose-week"),
+      boardSpaceValue = document.querySelector("#board-space-value"),
+      picker = document.createElement("dialog");
+    let selectedMonth = "";
+    picker.className = "board-choice-dialog";
+    app.append(picker);
+    const showChoices = (title, choices, choose) => {
+      picker.innerHTML = `<div class="stack"><div class="row"><h2>${title}</h2><button type="button" class="secondary close-picker">Cancel</button></div><div class="choice-grid">${choices.map((choice) => `<button type="button" data-choice="${choice}">${choice}</button>`).join("")}</div></div>`;
+      picker.querySelector(".close-picker").onclick = () => picker.close();
+      picker.querySelectorAll("[data-choice]").forEach((button) => {
+        button.onclick = () => {
+          choose(button.dataset.choice);
+          picker.close();
+        };
+      });
+      picker.showModal();
+    };
+    monthButton.onclick = () =>
+      showChoices("Choose month or special space", [...regularMonths, ...specialSpaces], (choice) => {
+        selectedMonth = choice;
+        monthButton.textContent = choice;
+        if (specialSpaces.includes(choice)) {
+          boardSpaceValue.value = choice;
+          weekButton.classList.add("hidden");
+        } else {
+          boardSpaceValue.value = "";
+          weekButton.textContent = "Week";
+          weekButton.disabled = false;
+          weekButton.classList.remove("hidden");
+        }
+      });
+    weekButton.onclick = () =>
+      showChoices("Choose week", ["1", "2", "3", "4"], (week) => {
+        weekButton.textContent = `Week ${week}`;
+        boardSpaceValue.value = `${selectedMonth} · Week ${week}`;
+      });
+  }
   const kindSelect = document.querySelector("#kind"),
     extra = document.querySelector("#extra");
   let kind = kindSelect;
@@ -362,6 +413,14 @@ async function submitTx(e) {
   const f = new FormData(e.target),
     kind = f.get("kind"),
     meta = {};
+  if (
+    state.currentPlayerId === session.playerId &&
+    !state.currentTurnDescription &&
+    !f.get("note")
+  ) {
+    msg("Choose the month and week for this turn.", true);
+    return;
+  }
   if (kind === "purchase")
     Object.assign(meta, {
       name: f.get("assetName"),
