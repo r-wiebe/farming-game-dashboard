@@ -1,11 +1,283 @@
-const app=document.querySelector('#app'),toast=document.querySelector('#toast'),reset=document.querySelector('#reset');let session=JSON.parse(localStorage.getItem('farm-session')||'null'),state=null,poll;
-const money=n=>new Intl.NumberFormat('en-US',{style:'currency',currency:'USD',maximumFractionDigits:0}).format(n||0);const msg=(s,bad=false)=>{toast.textContent=s;toast.style.display='block';toast.className=bad?'error':'';setTimeout(()=>toast.style.display='none',3500)};const api=async(path,opts={})=>{const r=await fetch(path,{...opts,headers:{'content-type':'application/json',...(session?.token?{authorization:`Bearer ${session.token}`}:{})}});const j=await r.json();if(!r.ok)throw Error(j.error||'Request failed');return j};const save=s=>{session=s;localStorage.setItem('farm-session',JSON.stringify(s));reset.classList.remove('hidden');render()};reset.onclick=()=>{localStorage.removeItem('farm-session');session=null;state=null;clearInterval(poll);reset.classList.add('hidden');render()};
-function landing(){app.innerHTML=`<section class="landing card stack"><div><span class="eyebrow" style="color:#8a5a08">PRIVATE LEDGER · SHARED STANDINGS</span><h2>Keep the board. Lose the math.</h2><p>Start a game on this computer, or join with the 4-digit code shown on the host screen.</p></div><form id="join" class="stack"><label>Game code<input name="code" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" placeholder="1234" required></label><label>Your name<input name="name" maxlength="30" autocomplete="name" required></label><button>Join game</button></form><div class="row"><span class="muted">Hosting on this computer?</span><button id="host" class="secondary">Start new game</button></div></section>`;document.querySelector('#host').onclick=async()=>{try{const x=await api('/api/games',{method:'POST'});save({role:'host',...x})}catch(e){msg(e.message,true)}};document.querySelector('#join').onsubmit=async e=>{e.preventDefault();const b=Object.fromEntries(new FormData(e.target));try{const x=await api('/api/join',{method:'POST',body:JSON.stringify(b)});save({role:'player',code:b.code,token:x.token,playerId:x.playerId})}catch(e){msg(e.message,true)}}}
-async function load(){try{state=await api(`/api/state?code=${session.code}`);renderGame()}catch(e){msg(e.message,true)}}
-function feed(){return `<div class="feed">${state.transactions.map(t=>{const p=state.players.find(p=>p.id===t.playerId);return `<div class="feed-item"><b>${p?.name||'Player'}</b> · ${t.kind}<div>${t.note||'Game transaction'} — ${money(t.amount)}</div><span class="muted">${new Date(t.at).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'})}${t.reversedBy?' · undone':''}</span></div>`}).join('')||'<p class="muted">Transactions will appear here.</p>'}</div>`}
-function host(){app.innerHTML=`<div class="two"><section class="stack"><div class="card"><span class="eyebrow" style="color:#8a5a08">JOIN CODE</span><div class="code">${state.code}</div><p>On another device, open this same local address and enter the code.</p><div class="row"><button id="pause" class="${state.paused?'secondary':''}">${state.paused?'Resume':'Pause'} game</button><button id="undo" class="danger">Undo latest</button><button id="export">Save file</button></div></div><div class="grid">${state.players.map(p=>`<article class="card"><div class="row"><h3>${p.name}</h3>${p.eliminated?'<span class="badge error">Eliminated</span>':''}</div><div class="metric">${money(p.netWorth)}</div><div class="muted">Net worth · Cash ${money(p.cash)} · Notes ${money(p.debt)}</div><p>${p.assets?.length||0} assets · ${p.auditPassed?'Audit passed':'Audit pending'} ${p.winEligible?'· WIN ELIGIBLE':''}</p><button class="edit" data-id="${p.id}">Correct player</button></article>`).join('')||'<div class="card"><h3>Waiting for farmers</h3><p>Players enter the join code from their phones.</p></div>'}</div><div class="card"><label class="row"><input id="year" type="checkbox" ${state.yearComplete?'checked':''}> Current calendar year complete</label></div></section><aside class="card"><h2>Public activity</h2>${feed()}</aside></div>`;document.querySelector('#pause').onclick=()=>hostAction('/api/host/pause',{paused:!state.paused});document.querySelector('#undo').onclick=()=>hostAction('/api/host/undo',{});document.querySelector('#year').onchange=e=>hostAction('/api/host/year',{complete:e.target.checked});document.querySelector('#export').onclick=async()=>{const x=await api(`/api/host/export?code=${state.code}`);const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(x,null,2)],{type:'application/json'}));a.download=`farming-game-${state.code}.json`;a.click()};document.querySelectorAll('.edit').forEach(b=>b.onclick=()=>editPlayer(b.dataset.id))}
-function editPlayer(pid){const p=state.players.find(x=>x.id===pid);app.innerHTML=`<section class="landing card stack"><h2>Correct ${p.name}</h2><p class="warning">Host corrections replace recorded totals. Use only to fix ledger mistakes.</p><form id="correct" class="stack"><label>Name<input name="name" value="${p.name}"></label><label>Cash<input name="cash" type="number" step=".01" value="${p.cash}"></label><label>Bank notes<input name="debt" type="number" step=".01" value="${p.debt}"></label><label><input name="auditPassed" type="checkbox" ${p.auditPassed?'checked':''}> Audit passed</label><label><input name="eliminated" type="checkbox" ${p.eliminated?'checked':''}> Eliminated after bankruptcy</label><div class="row"><button>Save correction</button><button type="button" id="cancel" class="secondary">Cancel</button></div></form></section>`;document.querySelector('#cancel').onclick=renderGame;document.querySelector('#correct').onsubmit=async e=>{e.preventDefault();const f=new FormData(e.target);await hostAction('/api/host/player',{playerId:pid,name:f.get('name'),cash:Number(f.get('cash')),debt:Number(f.get('debt')),auditPassed:f.has('auditPassed'),eliminated:f.has('eliminated')})}}
-async function hostAction(path,b){try{state=await api(path,{method:path.endsWith('player')?'PATCH':'POST',body:JSON.stringify({code:session.code,...b})});renderGame()}catch(e){msg(e.message,true)}}
-function player(){const me=state.players.find(p=>p.id===session.playerId);if(!me)return;app.innerHTML=`<div class="stack"><section class="card"><span class="eyebrow" style="color:#8a5a08">${state.paused?'GAME PAUSED':'YOUR FARM'}</span><h2>${me.name}</h2><div class="grid"><div><div class="metric">${money(me.netWorth)}</div><span class="muted">Net worth</span></div><div><div class="metric positive">${money(me.cash)}</div><span class="muted">Cash</span></div><div><div class="metric negative">${money(me.debt)}</div><span class="muted">Bank notes</span></div><div><div class="metric">${money(me.assetValue)}</div><span class="muted">Assets</span></div></div></section><div class="two"><section class="card"><h2>Record transaction</h2><form id="tx" class="stack"><label>Type<select name="kind" id="kind"><option value="income">Income / card payment</option><option value="expense">Expense</option><option value="purchase">Purchase asset</option><option value="borrow">Borrow from bank</option><option value="repay">Repay bank note</option><option value="harvest">Harvest proceeds</option></select></label><label>Amount<input name="amount" type="number" min=".01" step=".01" inputmode="decimal" required></label><label>Description<input name="note" maxlength="100" placeholder="Board space or card" required></label><div id="extra"></div><button ${state.paused?'disabled':''}>Record transaction</button></form><button id="interest" class="secondary" ${state.paused?'disabled':''}>Charge 10% note interest</button></section><section class="card"><h2>Your assets</h2>${me.assets?.map(a=>`<div class="feed-item"><b>${a.name}</b><div>${a.quantity} × ${money(a.unitValue)} = ${money(a.quantity*a.unitValue)}</div></div>`).join('')||'<p class="muted">No purchased assets recorded yet.</p>'}<h2 style="margin-top:20px">Activity</h2>${feed()}</section></div></div>`;const kind=document.querySelector('#kind'),extra=document.querySelector('#extra');const extras=()=>extra.innerHTML=kind.value==='purchase'?`<div class="stack"><label>Asset name<input name="assetName" required></label><label>Category<select name="category"><option>land</option><option>grain</option><option>hay</option><option>fruit</option><option>cattle</option><option>equipment</option><option>other</option></select></label><label>Total price<input name="price" type="number" min=".01" step=".01" required></label><label>Down payment<input name="downPayment" type="number" min=".01" step=".01" required></label><label>Quantity<input name="quantity" type="number" min="1" step="1" value="1"></label></div>`:kind.value==='harvest'?`<div class="stack"><label>Rate per acre<input name="rate" type="number" min="0" step=".01" required></label><label>Crop acreage<input name="acreage" type="number" min="1" step="1" required></label><label><input name="doubled" type="checkbox"> Doubled harvest marker applies</label></div>`:'';kind.onchange=extras;extras();document.querySelector('#tx').onsubmit=submitTx;document.querySelector('#interest').onclick=async()=>{try{const x=await api('/api/interest',{method:'POST',body:JSON.stringify({code:session.code})});msg(x.due?`Charged ${money(x.due)}`:'No bank notes owed');load()}catch(e){msg(e.message,true)}}}
-async function submitTx(e){e.preventDefault();const f=new FormData(e.target),kind=f.get('kind'),meta={};if(kind==='purchase')Object.assign(meta,{name:f.get('assetName'),category:f.get('category'),price:Number(f.get('price')),downPayment:Number(f.get('downPayment')),quantity:Number(f.get('quantity'))});if(kind==='harvest')Object.assign(meta,{rate:Number(f.get('rate')),acreage:Number(f.get('acreage')),doubled:f.has('doubled')});try{const x=await api('/api/transactions',{method:'POST',body:JSON.stringify({code:session.code,kind,amount:Number(f.get('amount')),note:f.get('note'),meta})});state=x.state;msg('Transaction recorded');renderGame()}catch(e){msg(e.message,true)}}
-function addDashboard(){const code=document.querySelector('.code');if(!code)return;const card=code.closest('.card'),players=state.players,totalAssets=players.reduce((s,p)=>s+p.assetValue,0),totalDebt=players.reduce((s,p)=>s+(p.debt||0),0),leader=[...players].sort((a,b)=>b.netWorth-a.netWorth)[0],maxMetric=Math.max(1,...players.flatMap(p=>[p.cash||0,p.assetValue||0,p.debt||0]));card.innerHTML=`<div class="dashboard-head"><div><span class="eyebrow" style="color:#8a5a08">GAME IN PROGRESS · ${players.length} FARMERS</span><h2>Financial dashboard</h2></div><div class="dashboard-actions"><button id="pause">${state.paused?'Resume':'Pause'}</button><button id="undo" class="danger">Undo latest</button><button id="export">Save file</button></div></div><div class="summary-grid"><div><span class="muted">Leader</span><div class="summary-value">${leader.name}</div><span class="muted">${money(leader.netWorth)} net worth</span></div><div><span class="muted">Total assets</span><div class="summary-value">${money(totalAssets)}</div></div><div><span class="muted">Total debt</span><div class="summary-value negative">${money(totalDebt)}</div></div></div><h3>Progress to $250,000</h3><div class="chart-list">${players.map(p=>`<div class="chart-row"><div class="chart-name">${p.name}</div><div class="progress-track" role="progressbar" aria-label="${p.name} net worth progress" aria-valuenow="${p.netWorth}" aria-valuemin="0" aria-valuemax="250000"><div class="progress-fill" style="width:${Math.max(0,Math.min(100,p.netWorth/2500))}%"></div></div><div class="chart-value">${money(p.netWorth)}</div><div></div><div class="bar-group"><div class="metric-bar"><span>Cash</span><div class="metric-track"><div class="metric-fill" style="width:${(p.cash||0)/maxMetric*100}%"></div></div><span>${money(p.cash)}</span></div><div class="metric-bar"><span>Assets</span><div class="metric-track"><div class="metric-fill" style="width:${p.assetValue/maxMetric*100}%"></div></div><span>${money(p.assetValue)}</span></div><div class="metric-bar"><span>Debt</span><div class="metric-track"><div class="metric-fill debt" style="width:${(p.debt||0)/maxMetric*100}%"></div></div><span>${money(p.debt)}</span></div></div><div></div></div>`).join('')}</div>`;document.querySelector('#pause').onclick=()=>hostAction('/api/host/pause',{paused:!state.paused});document.querySelector('#undo').onclick=()=>hostAction('/api/host/undo',{});document.querySelector('#export').onclick=async()=>{const x=await api(`/api/host/export?code=${state.code}`);const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(x,null,2)],{type:'application/json'}));a.download=`farming-game-${state.code}.json`;a.click()}}function addQr(){const code=document.querySelector('.code');if(!code||document.querySelector('.join-qr'))return;const card=code.closest('.card'),text=code.nextElementSibling,box=document.createElement('div');box.className='join-box';box.innerHTML='<div class="join-qr" role="img" aria-label="QR code to open the Farming Game on a phone"></div><div class="join-details"><span class="eyebrow" style="color:#8a5a08">SCAN TO JOIN OR USE CODE</span></div>';box.querySelector('.join-details').append(code,text);card.prepend(box);fetch('/join-qr.svg').then(r=>r.text()).then(svg=>{const qr=box.querySelector('.join-qr');qr.innerHTML=svg;qr.querySelector('svg').setAttribute('width','100%');qr.querySelector('svg').setAttribute('height','100%')})}function renderGame(){if(!state)return load();if(session.role==='host'){host();state.players.length?addDashboard():addQr()}else player()}function render(){clearInterval(poll);if(!session)return landing();reset.classList.remove('hidden');load();poll=setInterval(load,3000)}render();
+const app = document.querySelector("#app"),
+  toast = document.querySelector("#toast"),
+  reset = document.querySelector("#reset");
+let session = JSON.parse(localStorage.getItem("farm-session") || "null"),
+  state = null,
+  poll;
+const money = (n) =>
+  new Intl.NumberFormat("en-US", {
+    style: "currency",
+    currency: "USD",
+    maximumFractionDigits: 0,
+  }).format(n || 0);
+const msg = (s, bad = false) => {
+  toast.textContent = s;
+  toast.style.display = "block";
+  toast.className = bad ? "error" : "";
+  setTimeout(() => (toast.style.display = "none"), 3500);
+};
+const api = async (path, opts = {}) => {
+  const r = await fetch(path, {
+    ...opts,
+    headers: {
+      "content-type": "application/json",
+      ...(session?.token ? { authorization: `Bearer ${session.token}` } : {}),
+    },
+  });
+  const j = await r.json();
+  if (!r.ok) throw Error(j.error || "Request failed");
+  return j;
+};
+const save = (s) => {
+  session = s;
+  localStorage.setItem("farm-session", JSON.stringify(s));
+  reset.classList.remove("hidden");
+  render();
+};
+reset.onclick = () => {
+  localStorage.removeItem("farm-session");
+  session = null;
+  state = null;
+  clearInterval(poll);
+  reset.classList.add("hidden");
+  render();
+};
+function landing() {
+  app.innerHTML = `<section class="landing card stack"><div><span class="eyebrow" style="color:#8a5a08">PRIVATE LEDGER · SHARED STANDINGS</span><h2>Keep the board. Lose the math.</h2><p>Start a game on this computer, or join with the 4-digit code shown on the host screen.</p></div><form id="join" class="stack"><label>Game code<input name="code" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" placeholder="1234" required></label><label>Your name<input name="name" maxlength="30" autocomplete="name" required></label><button>Join game</button></form><div class="row"><span class="muted">Hosting on this computer?</span><button id="host" class="secondary">Start new game</button></div></section>`;
+  document.querySelector("#host").onclick = async () => {
+    try {
+      const x = await api("/api/games", { method: "POST" });
+      save({ role: "host", ...x });
+    } catch (e) {
+      msg(e.message, true);
+    }
+  };
+  document.querySelector("#join").onsubmit = async (e) => {
+    e.preventDefault();
+    const b = Object.fromEntries(new FormData(e.target));
+    try {
+      const x = await api("/api/join", {
+        method: "POST",
+        body: JSON.stringify(b),
+      });
+      save({
+        role: "player",
+        code: b.code,
+        token: x.token,
+        playerId: x.playerId,
+      });
+    } catch (e) {
+      msg(e.message, true);
+    }
+  };
+}
+async function load() {
+  try {
+    state = await api(`/api/state?code=${session.code}`);
+    renderGame();
+  } catch (e) {
+    msg(e.message, true);
+  }
+}
+function feed() {
+  return `<div class="feed">${
+    state.transactions
+      .map((t) => {
+        const p = state.players.find((p) => p.id === t.playerId);
+        return `<div class="feed-item"><b>${p?.name || "Player"}</b> · ${t.kind}<div>${t.note || "Game transaction"} — ${money(t.amount)}</div><span class="muted">${new Date(t.at).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}${t.reversedBy ? " · undone" : ""}</span></div>`;
+      })
+      .join("") || '<p class="muted">Transactions will appear here.</p>'
+  }</div>`;
+}
+function host() {
+  app.innerHTML = `<div class="two"><section class="stack"><div class="card"><span class="eyebrow" style="color:#8a5a08">JOIN CODE</span><div class="code">${state.code}</div><p>On another device, open this same local address and enter the code.</p><div class="row"><button id="pause" class="${state.paused ? "secondary" : ""}">${state.paused ? "Resume" : "Pause"} game</button><button id="undo" class="danger">Undo latest</button><button id="export">Save file</button></div></div><div class="grid">${state.players.map((p) => `<article class="card"><div class="row"><h3>${p.name}</h3>${p.eliminated ? '<span class="badge error">Eliminated</span>' : ""}</div><div class="metric">${money(p.netWorth)}</div><div class="muted">Net worth · Cash ${money(p.cash)} · Notes ${money(p.debt)}</div><p>${p.assets?.length || 0} assets · ${p.auditPassed ? "Audit passed" : "Audit pending"} ${p.winEligible ? "· WIN ELIGIBLE" : ""}</p><button class="edit" data-id="${p.id}">Correct player</button></article>`).join("") || '<div class="card"><h3>Waiting for farmers</h3><p>Players enter the join code from their phones.</p></div>'}</div><div class="card"><label class="row"><input id="year" type="checkbox" ${state.yearComplete ? "checked" : ""}> Current calendar year complete</label></div></section><aside class="card"><h2>Public activity</h2>${feed()}</aside></div>`;
+  document.querySelector("#pause").onclick = () =>
+    hostAction("/api/host/pause", { paused: !state.paused });
+  document.querySelector("#undo").onclick = () =>
+    hostAction("/api/host/undo", {});
+  document.querySelector("#year").onchange = (e) =>
+    hostAction("/api/host/year", { complete: e.target.checked });
+  document.querySelector("#export").onclick = async () => {
+    const x = await api(`/api/host/export?code=${state.code}`);
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(
+      new Blob([JSON.stringify(x, null, 2)], { type: "application/json" }),
+    );
+    a.download = `farming-game-${state.code}.json`;
+    a.click();
+  };
+  document
+    .querySelectorAll(".edit")
+    .forEach((b) => (b.onclick = () => editPlayer(b.dataset.id)));
+}
+function editPlayer(pid) {
+  const p = state.players.find((x) => x.id === pid);
+  app.innerHTML = `<section class="landing card stack"><h2>Correct ${p.name}</h2><p class="warning">Host corrections replace recorded totals. Use only to fix ledger mistakes.</p><form id="correct" class="stack"><label>Name<input name="name" value="${p.name}"></label><label>Cash<input name="cash" type="number" step=".01" value="${p.cash}"></label><label>Bank notes<input name="debt" type="number" step=".01" value="${p.debt}"></label><label><input name="auditPassed" type="checkbox" ${p.auditPassed ? "checked" : ""}> Audit passed</label><label><input name="eliminated" type="checkbox" ${p.eliminated ? "checked" : ""}> Eliminated after bankruptcy</label><div class="row"><button>Save correction</button><button type="button" id="cancel" class="secondary">Cancel</button></div></form></section>`;
+  document.querySelector("#cancel").onclick = renderGame;
+  document.querySelector("#correct").onsubmit = async (e) => {
+    e.preventDefault();
+    const f = new FormData(e.target);
+    await hostAction("/api/host/player", {
+      playerId: pid,
+      name: f.get("name"),
+      cash: Number(f.get("cash")),
+      debt: Number(f.get("debt")),
+      auditPassed: f.has("auditPassed"),
+      eliminated: f.has("eliminated"),
+    });
+  };
+}
+async function hostAction(path, b) {
+  try {
+    state = await api(path, {
+      method: path.endsWith("player") ? "PATCH" : "POST",
+      body: JSON.stringify({ code: session.code, ...b }),
+    });
+    renderGame();
+  } catch (e) {
+    msg(e.message, true);
+  }
+}
+function player() {
+  const me = state.players.find((p) => p.id === session.playerId);
+  if (!me) return;
+  const isTurn = state.currentPlayerId === me.id;
+  const typeOptions = isTurn
+    ? '<option value="income">Income / card payment</option><option value="expense">Expense</option><option value="purchase">Purchase asset</option><option value="borrow">Borrow from bank</option><option value="repay">Repay bank note</option><option value="harvest">Harvest proceeds</option>'
+    : '<option value="purchase">Buy acres, cows, or equipment</option>';
+  app.innerHTML = `<div class="stack"><section class="card"><span class="eyebrow" style="color:#8a5a08">${state.paused ? "GAME PAUSED" : isTurn ? "YOUR TURN" : "WAITING FOR YOUR TURN"}</span><h2>${me.name}</h2><div class="grid"><div><div class="metric positive">${money(me.cash)}</div><span class="muted">Cash available</span></div><div><div class="metric negative">${money(me.debt)}</div><span class="muted">Bank notes</span></div><div><div class="metric">${money(me.netWorth)}</div><span class="muted">Net worth</span></div><div><div class="metric">${money(me.assetValue)}</div><span class="muted">Assets</span></div></div></section><div class="two"><section class="card"><h2>${isTurn ? "Add turn item" : "Off-turn purchase"}</h2><form id="tx" class="stack"><label>Type<select name="kind" id="kind">${typeOptions}</select></label><label>Amount<input name="amount" type="number" min=".01" step=".01" inputmode="decimal" required></label><label>Description<input name="note" maxlength="100" placeholder="Board space or card" required></label><div id="extra"></div><button ${state.paused ? "disabled" : ""}>${isTurn ? "Add item" : "Record purchase"}</button></form>${isTurn ? `<div class="row"><button id="interest" class="secondary" ${state.paused ? "disabled" : ""}>Add 10% interest</button><button id="finish" ${state.paused ? "disabled" : ""}>Finish turn</button></div>` : '<p class="muted">While waiting, you may only buy additional acres, cows, or equipment.</p>'}</section><section class="card"><h2>Your assets</h2>${me.assets?.map((a) => `<div class="feed-item"><b>${a.name}</b><div>${a.quantity} × ${money(a.unitValue)} = ${money(a.quantity * a.unitValue)}</div></div>`).join("") || '<p class="muted">No purchased assets recorded yet.</p>'}<h2 style="margin-top:20px">Activity</h2>${feed()}</section></div></div>`;
+  const kind = document.querySelector("#kind"),
+    extra = document.querySelector("#extra");
+  const extras = () =>
+    (extra.innerHTML =
+      kind.value === "purchase"
+        ? `<div class="stack"><label>Asset name<input name="assetName" required></label><label>Category<select name="category">${isTurn ? "<option>land</option><option>grain</option><option>hay</option><option>fruit</option><option>cattle</option><option>equipment</option><option>other</option>" : '<option value="land">Acres</option><option value="cattle">Cows</option><option value="equipment">Equipment</option>'}</select></label><label>Total price<input name="price" type="number" min=".01" step=".01" required></label><label>Down payment<input name="downPayment" type="number" min=".01" step=".01" required></label><label>Quantity<input name="quantity" type="number" min="1" step="1" value="1"></label></div>`
+        : kind.value === "harvest"
+          ? `<div class="stack"><label>Rate per acre<input name="rate" type="number" min="0" step=".01" required></label><label>Crop acreage<input name="acreage" type="number" min="1" step="1" required></label><label><input name="doubled" type="checkbox"> Doubled harvest marker applies</label></div>`
+          : "");
+  kind.onchange = extras;
+  extras();
+  document.querySelector("#tx").onsubmit = submitTx;
+  if (isTurn)
+    document.querySelector("#interest").onclick = async () => {
+      try {
+        const x = await api("/api/interest", {
+          method: "POST",
+          body: JSON.stringify({ code: session.code }),
+        });
+        msg(x.due ? `Charged ${money(x.due)}` : "No bank notes owed");
+        load();
+      } catch (e) {
+        msg(e.message, true);
+      }
+    };
+  if (isTurn)
+    document.querySelector("#finish").onclick = async () => {
+      try {
+        state = await api("/api/turn/finish", {
+          method: "POST",
+          body: JSON.stringify({ code: session.code }),
+        });
+        msg("Turn finished");
+        renderGame();
+      } catch (e) {
+        msg(e.message, true);
+      }
+    };
+}
+async function submitTx(e) {
+  e.preventDefault();
+  const f = new FormData(e.target),
+    kind = f.get("kind"),
+    meta = {};
+  if (kind === "purchase")
+    Object.assign(meta, {
+      name: f.get("assetName"),
+      category: f.get("category"),
+      price: Number(f.get("price")),
+      downPayment: Number(f.get("downPayment")),
+      quantity: Number(f.get("quantity")),
+    });
+  if (kind === "harvest")
+    Object.assign(meta, {
+      rate: Number(f.get("rate")),
+      acreage: Number(f.get("acreage")),
+      doubled: f.has("doubled"),
+    });
+  try {
+    const x = await api("/api/transactions", {
+      method: "POST",
+      body: JSON.stringify({
+        code: session.code,
+        kind,
+        amount: Number(f.get("amount")),
+        note: f.get("note"),
+        meta,
+      }),
+    });
+    state = x.state;
+    msg("Transaction recorded");
+    renderGame();
+  } catch (e) {
+    msg(e.message, true);
+  }
+}
+function addDashboard() {
+  const code = document.querySelector(".code");
+  if (!code) return;
+  const card = code.closest(".card"),
+    players = state.players,
+    maxMetric = Math.max(
+      1,
+      ...players.flatMap((p) => [p.cash || 0, p.assetValue || 0, p.debt || 0]),
+    );
+  card.innerHTML = `<div class="dashboard-head"><div><span class="eyebrow" style="color:#8a5a08">GAME IN PROGRESS · PLAYING ORDER</span><h2>Cash & debt</h2></div><div class="dashboard-actions"><button id="pause">${state.paused ? "Resume" : "Pause"}</button><button id="undo" class="danger">Undo latest</button><button id="export">Save file</button></div></div><div class="summary-grid">${players.map((p, i) => `<div><span class="muted">${i + 1}. ${p.name}${state.currentPlayerId === p.id ? " · CURRENT TURN" : ""}</span><div class="summary-value">${money(p.cash)}</div><span class="muted">Cash available · Debt ${money(p.debt)}</span></div>`).join("")}</div><h3>Net-worth progress to $250,000</h3><div class="chart-list">${players.map((p) => `<div class="chart-row"><div class="chart-name">${p.name}</div><div class="progress-track" role="progressbar" aria-label="${p.name} net worth progress" aria-valuenow="${p.netWorth}" aria-valuemin="0" aria-valuemax="250000"><div class="progress-fill" style="width:${Math.max(0, Math.min(100, p.netWorth / 2500))}%"></div></div><div class="chart-value">${money(p.netWorth)}</div><div></div><div class="bar-group"><div class="metric-bar"><span>Cash</span><div class="metric-track"><div class="metric-fill" style="width:${((p.cash || 0) / maxMetric) * 100}%"></div></div><span>${money(p.cash)}</span></div><div class="metric-bar"><span>Assets</span><div class="metric-track"><div class="metric-fill" style="width:${(p.assetValue / maxMetric) * 100}%"></div></div><span>${money(p.assetValue)}</span></div><div class="metric-bar"><span>Debt</span><div class="metric-track"><div class="metric-fill debt" style="width:${((p.debt || 0) / maxMetric) * 100}%"></div></div><span>${money(p.debt)}</span></div></div><div></div></div>`).join("")}</div>`;
+  document.querySelector("#pause").onclick = () =>
+    hostAction("/api/host/pause", { paused: !state.paused });
+  document.querySelector("#undo").onclick = () =>
+    hostAction("/api/host/undo", {});
+  document.querySelector("#export").onclick = async () => {
+    const x = await api(`/api/host/export?code=${state.code}`);
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(
+      new Blob([JSON.stringify(x, null, 2)], { type: "application/json" }),
+    );
+    a.download = `farming-game-${state.code}.json`;
+    a.click();
+  };
+}
+function addQr() {
+  const code = document.querySelector(".code");
+  if (!code || document.querySelector(".join-qr")) return;
+  const card = code.closest(".card"),
+    text = code.nextElementSibling,
+    box = document.createElement("div");
+  box.className = "join-box";
+  box.innerHTML =
+    '<div class="join-qr" role="img" aria-label="QR code to open the Farming Game on a phone"></div><div class="join-details"><span class="eyebrow" style="color:#8a5a08">SCAN TO JOIN OR USE CODE</span></div>';
+  box.querySelector(".join-details").append(code, text);
+  card.prepend(box);
+  fetch("/join-qr.svg")
+    .then((r) => r.text())
+    .then((svg) => {
+      const qr = box.querySelector(".join-qr");
+      qr.innerHTML = svg;
+      qr.querySelector("svg").setAttribute("width", "100%");
+      qr.querySelector("svg").setAttribute("height", "100%");
+    });
+}
+function renderGame() {
+  if (!state) return load();
+  if (session.role === "host") {
+    host();
+    state.players.length ? addDashboard() : addQr();
+  } else player();
+}
+function render() {
+  clearInterval(poll);
+  if (!session) return landing();
+  reset.classList.remove("hidden");
+  load();
+  poll = setInterval(load, 3000);
+}
+render();

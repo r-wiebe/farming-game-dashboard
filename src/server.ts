@@ -1,32 +1,401 @@
-import http from 'node:http';
-import fs from 'node:fs';
-import path from 'node:path';
-import os from 'node:os';
-import crypto from 'node:crypto';
-import QRCode from 'qrcode';
-import { STARTING_ACRE_VALUE, STARTING_CASH, STARTING_DEBT, assetValue, netWorth, validateTransaction, harvestAmount, interestDue, startingAssets, winEligible, type Player, type Transaction, type TxKind } from './rules.ts';
+import http from "node:http";
+import fs from "node:fs";
+import path from "node:path";
+import os from "node:os";
+import crypto from "node:crypto";
+import QRCode from "qrcode";
+import {
+  STARTING_ACRE_VALUE,
+  STARTING_CASH,
+  STARTING_DEBT,
+  assetValue,
+  canRecordOffTurn,
+  netWorth,
+  validateTransaction,
+  harvestAmount,
+  interestDue,
+  startingAssets,
+  winEligible,
+  type Player,
+  type Transaction,
+  type TxKind,
+} from "./rules.ts";
 
-type Game = { code: string; hostToken: string; createdAt: string; paused: boolean; yearComplete: boolean; players: Player[]; transactions: Transaction[]; revision: number };
-const root = path.resolve(import.meta.dirname, '..');
-const port=Number(process.env.PORT||4173);
-const lanAddress=Object.values(os.networkInterfaces()).flat().find(x=>x?.family==='IPv4'&&!x.internal)?.address||'localhost';
-const joinUrl=`http://${lanAddress}:${port}`;
-const dataDir = path.join(root, 'data'); fs.mkdirSync(dataDir, { recursive: true });
-const stateFile = path.join(dataDir, 'games.json');
+type Game = {
+  code: string;
+  hostToken: string;
+  createdAt: string;
+  paused: boolean;
+  yearComplete: boolean;
+  players: Player[];
+  transactions: Transaction[];
+  revision: number;
+  currentPlayerId?: string;
+};
+const root = path.resolve(import.meta.dirname, "..");
+const port = Number(process.env.PORT || 4173);
+const lanAddress =
+  Object.values(os.networkInterfaces())
+    .flat()
+    .find((x) => x?.family === "IPv4" && !x.internal)?.address || "localhost";
+const joinUrl = `http://${lanAddress}:${port}`;
+const dataDir = path.join(root, "data");
+fs.mkdirSync(dataDir, { recursive: true });
+const stateFile = path.join(dataDir, "games.json");
 let games: Record<string, Game> = {};
-try { games = JSON.parse(fs.readFileSync(stateFile, 'utf8')); } catch {}
-const save = () => { for(const game of Object.values(games))for(const player of game.players){const untouched=!game.transactions.some(tx=>tx.playerId===player.id);if(player.assets.length===0&&untouched)player.assets=startingAssets();if(player.cash===STARTING_CASH&&player.debt===0&&untouched)player.debt=STARTING_DEBT;for(const asset of player.assets)if((asset.name==='Wheat'||asset.name==='Hay')&&asset.unitValue===0)asset.unitValue=STARTING_ACRE_VALUE} const tmp = stateFile + '.tmp'; fs.writeFileSync(tmp, JSON.stringify(games, null, 2)); fs.renameSync(tmp, stateFile); };
+try {
+  games = JSON.parse(fs.readFileSync(stateFile, "utf8"));
+} catch {}
+const save = () => {
+  for (const game of Object.values(games)) {
+    if (!game.currentPlayerId && game.players.length)
+      game.currentPlayerId = game.players[0].id;
+    for (const player of game.players) {
+      const untouched = !game.transactions.some(
+        (tx) => tx.playerId === player.id,
+      );
+      if (player.assets.length === 0 && untouched)
+        player.assets = startingAssets();
+      if (player.cash === STARTING_CASH && player.debt === 0 && untouched)
+        player.debt = STARTING_DEBT;
+      for (const asset of player.assets)
+        if (
+          (asset.name === "Wheat" || asset.name === "Hay") &&
+          asset.unitValue === 0
+        )
+          asset.unitValue = STARTING_ACRE_VALUE;
+    }
+  }
+  const tmp = stateFile + ".tmp";
+  fs.writeFileSync(tmp, JSON.stringify(games, null, 2));
+  fs.renameSync(tmp, stateFile);
+};
 const id = () => crypto.randomUUID();
-const token = () => crypto.randomBytes(18).toString('base64url');
-const code = () => { let c=''; do c = String(crypto.randomInt(1000, 10000)); while (games[c]); return c; };
-const publicGame = (g: Game, requester?: Player, isHost=false) => ({ code:g.code, paused:g.paused, yearComplete:g.yearComplete, revision:g.revision, players:g.players.map(p => ({ id:p.id,name:p.name,cash:isHost||requester?.id===p.id?p.cash:undefined,debt:isHost||requester?.id===p.id?p.debt:undefined,assets:isHost||requester?.id===p.id?p.assets:undefined,assetValue:assetValue(p),netWorth:netWorth(p),eliminated:p.eliminated,auditPassed:p.auditPassed,winEligible:winEligible(p,g.yearComplete) })), transactions:[...g.transactions].reverse().map(t=>({ ...t, note: t.note, meta: undefined })) });
-function json(res:http.ServerResponse, status:number, body:unknown){res.writeHead(status,{'content-type':'application/json','cache-control':'no-store'});res.end(JSON.stringify(body));}
-async function body(req:http.IncomingMessage){let s='';for await(const c of req)s+=c;if(s.length>1e6)throw Error('Request too large');return s?JSON.parse(s):{};}
-function auth(g:Game, req:http.IncomingMessage){const t=String(req.headers.authorization||'').replace('Bearer ','');return {host:t===g.hostToken,player:g.players.find(p=>p.token===t)};}
-await QRCode.toFile(path.join(root,'public','join-qr.svg'),joinUrl,{type:'svg',margin:1,width:280,color:{dark:'#244c38',light:'#fffdf7'}});
+const token = () => crypto.randomBytes(18).toString("base64url");
+const code = () => {
+  let c = "";
+  do c = String(crypto.randomInt(1000, 10000));
+  while (games[c]);
+  return c;
+};
+const publicGame = (g: Game, requester?: Player, isHost = false) => ({
+  code: g.code,
+  paused: g.paused,
+  yearComplete: g.yearComplete,
+  revision: g.revision,
+  currentPlayerId: g.currentPlayerId,
+  players: g.players.map((p) => ({
+    id: p.id,
+    name: p.name,
+    cash: isHost || requester?.id === p.id ? p.cash : undefined,
+    debt: isHost || requester?.id === p.id ? p.debt : undefined,
+    assets: isHost || requester?.id === p.id ? p.assets : undefined,
+    assetValue: assetValue(p),
+    netWorth: netWorth(p),
+    eliminated: p.eliminated,
+    auditPassed: p.auditPassed,
+    winEligible: winEligible(p, g.yearComplete),
+  })),
+  transactions: [...g.transactions]
+    .reverse()
+    .map((t) => ({ ...t, note: t.note, meta: undefined })),
+});
+function json(res: http.ServerResponse, status: number, body: unknown) {
+  res.writeHead(status, {
+    "content-type": "application/json",
+    "cache-control": "no-store",
+  });
+  res.end(JSON.stringify(body));
+}
+async function body(req: http.IncomingMessage) {
+  let s = "";
+  for await (const c of req) s += c;
+  if (s.length > 1e6) throw Error("Request too large");
+  return s ? JSON.parse(s) : {};
+}
+function auth(g: Game, req: http.IncomingMessage) {
+  const t = String(req.headers.authorization || "").replace("Bearer ", "");
+  return {
+    host: t === g.hostToken,
+    player: g.players.find((p) => p.token === t),
+  };
+}
+await QRCode.toFile(path.join(root, "public", "join-qr.svg"), joinUrl, {
+  type: "svg",
+  margin: 1,
+  width: 280,
+  color: { dark: "#244c38", light: "#fffdf7" },
+});
 save();
-function apply(g:Game,p:Player,kind:TxKind,amount:number,note:string,meta:Record<string,unknown>,host=false){validateTransaction(p,kind,amount,{...meta,hostOverride:host&&meta.hostOverride===true}); const before=JSON.stringify(p); if(kind==='income')p.cash+=amount; if(kind==='expense')p.cash-=amount; if(kind==='borrow'){p.cash+=amount;p.debt+=amount} if(kind==='repay'){p.cash-=amount;p.debt-=amount} if(kind==='purchase'){const price=Number(meta.price||amount),down=Number(meta.downPayment||amount);p.cash-=down;p.debt+=price-down;p.assets.push({id:id(),name:String(meta.name||'Asset'),category:String(meta.category||'other') as any,quantity:Number(meta.quantity||1),unitValue:price/Number(meta.quantity||1)})} if(kind==='asset-adjust'){const a=p.assets.find(x=>x.id===meta.assetId);if(!a)throw Error('Asset not found.');a.quantity+=Number(meta.quantityDelta||0);if(a.quantity<0){Object.assign(p,JSON.parse(before));throw Error('Asset quantity cannot be negative.')}} if(kind==='harvest'){const earned=harvestAmount(Number(meta.rate),Number(meta.acreage),Boolean(meta.doubled)); if(Math.abs(earned-amount)>.001){Object.assign(p,JSON.parse(before));throw Error(`Harvest must equal ${earned}.`)}p.cash+=amount} const tx:Transaction={id:id(),at:new Date().toISOString(),playerId:p.id,kind,amount,note,meta:{...meta,before}};g.transactions.push(tx);g.revision++;save();return tx;}
+function apply(
+  g: Game,
+  p: Player,
+  kind: TxKind,
+  amount: number,
+  note: string,
+  meta: Record<string, unknown>,
+  host = false,
+) {
+  validateTransaction(p, kind, amount, {
+    ...meta,
+    hostOverride: host && meta.hostOverride === true,
+  });
+  const before = JSON.stringify(p);
+  if (kind === "income") p.cash += amount;
+  if (kind === "expense") p.cash -= amount;
+  if (kind === "borrow") {
+    p.cash += amount;
+    p.debt += amount;
+  }
+  if (kind === "repay") {
+    p.cash -= amount;
+    p.debt -= amount;
+  }
+  if (kind === "purchase") {
+    const price = Number(meta.price || amount),
+      down = Number(meta.downPayment || amount);
+    p.cash -= down;
+    p.debt += price - down;
+    p.assets.push({
+      id: id(),
+      name: String(meta.name || "Asset"),
+      category: String(meta.category || "other") as any,
+      quantity: Number(meta.quantity || 1),
+      unitValue: price / Number(meta.quantity || 1),
+    });
+  }
+  if (kind === "asset-adjust") {
+    const a = p.assets.find((x) => x.id === meta.assetId);
+    if (!a) throw Error("Asset not found.");
+    a.quantity += Number(meta.quantityDelta || 0);
+    if (a.quantity < 0) {
+      Object.assign(p, JSON.parse(before));
+      throw Error("Asset quantity cannot be negative.");
+    }
+  }
+  if (kind === "harvest") {
+    const earned = harvestAmount(
+      Number(meta.rate),
+      Number(meta.acreage),
+      Boolean(meta.doubled),
+    );
+    if (Math.abs(earned - amount) > 0.001) {
+      Object.assign(p, JSON.parse(before));
+      throw Error(`Harvest must equal ${earned}.`);
+    }
+    p.cash += amount;
+  }
+  const tx: Transaction = {
+    id: id(),
+    at: new Date().toISOString(),
+    playerId: p.id,
+    kind,
+    amount,
+    note,
+    meta: { ...meta, before },
+  };
+  g.transactions.push(tx);
+  g.revision++;
+  save();
+  return tx;
+}
 
-const server=http.createServer(async(req,res)=>{try{const u=new URL(req.url||'/',`http://${req.headers.host}`);if(u.pathname.startsWith('/api/')){const b=req.method==='GET'?{}:await body(req);if(u.pathname==='/api/games'&&req.method==='POST'){const c=code(),g:Game={code:c,hostToken:token(),createdAt:new Date().toISOString(),paused:false,yearComplete:false,players:[],transactions:[],revision:1};games[c]=g;save();return json(res,201,{code:c,token:g.hostToken});}const c=String(b.code||u.searchParams.get('code')||'');const g=games[c];if(!g)return json(res,404,{error:'Game not found.'});const a=auth(g,req);if(u.pathname==='/api/join'&&req.method==='POST'){if(g.players.length>=6)return json(res,409,{error:'This game already has 6 players.'});const name=String(b.name||'').trim().slice(0,30);if(!name)return json(res,400,{error:'Name is required.'});const p:Player={id:id(),token:token(),name,cash:STARTING_CASH,debt:0,assets:[],eliminated:false,auditPassed:false};g.players.push(p);g.revision++;save();return json(res,201,{token:p.token,playerId:p.id});}if(!a.host&&!a.player)return json(res,401,{error:'Invalid game token.'});if(u.pathname==='/api/state')return json(res,200,publicGame(g,a.player,a.host));if(u.pathname==='/api/transactions'&&req.method==='POST'){if(g.paused&&!a.host)return json(res,409,{error:'Game is paused.'});const p=a.host?g.players.find(x=>x.id===b.playerId):a.player;if(!p)return json(res,404,{error:'Player not found.'});const tx=apply(g,p,String(b.kind) as TxKind,Number(b.amount),String(b.note||''),b.meta||{},a.host);return json(res,201,{tx,state:publicGame(g,a.player,a.host)});}if(u.pathname==='/api/interest'&&req.method==='POST'){const p=a.host?g.players.find(x=>x.id===b.playerId):a.player;if(!p)throw Error('Player not found.');const due=interestDue(p.debt);if(!due)return json(res,200,{due:0});apply(g,p,'expense',due,'10% bank-note interest',{event:'interest'},a.host);return json(res,201,{due});}if(!a.host)return json(res,403,{error:'Host access required.'});if(u.pathname==='/api/host/pause'&&req.method==='POST'){g.paused=Boolean(b.paused);g.revision++;save();return json(res,200,publicGame(g,undefined,true));}if(u.pathname==='/api/host/player'&&req.method==='PATCH'){const p=g.players.find(x=>x.id===b.playerId);if(!p)throw Error('Player not found.');for(const k of ['name','cash','debt','eliminated','auditPassed'])if(k in b)(p as any)[k]=b[k];g.revision++;save();return json(res,200,publicGame(g,undefined,true));}if(u.pathname==='/api/host/year'&&req.method==='POST'){g.yearComplete=Boolean(b.complete);g.revision++;save();return json(res,200,publicGame(g,undefined,true));}if(u.pathname==='/api/host/undo'&&req.method==='POST'){const tx=[...g.transactions].reverse().find(t=>!t.reversedBy);if(!tx)throw Error('Nothing to undo.');const p=g.players.find(x=>x.id===tx.playerId);if(!p||!tx.meta?.before)throw Error('Transaction cannot be undone.');const restored=JSON.parse(String(tx.meta.before));Object.assign(p,restored);const undo:Transaction={id:id(),at:new Date().toISOString(),playerId:p.id,kind:'expense',amount:0,note:`Undo: ${tx.note||tx.kind}`,meta:{undoes:tx.id}};tx.reversedBy=undo.id;g.transactions.push(undo);g.revision++;save();return json(res,200,publicGame(g,undefined,true));}if(u.pathname==='/api/host/export')return json(res,200,g);if(u.pathname==='/api/host/restore'&&req.method==='POST'){const restored=b.game as Game;if(!restored||restored.code!==c||!Array.isArray(restored.players))throw Error('Invalid save file.');restored.hostToken=g.hostToken;games[c]=restored;restored.revision++;save();return json(res,200,publicGame(restored,undefined,true));}return json(res,404,{error:'Not found.'});}
-let file=u.pathname==='/'?'index.html':u.pathname.slice(1);const full=path.join(root,'public',file);if(!full.startsWith(path.join(root,'public'))||!fs.existsSync(full))return json(res,404,{error:'Not found.'});const ext=path.extname(full);res.writeHead(200,{'content-type':ext==='.css'?'text/css':ext==='.js'?'text/javascript':'text/html'});fs.createReadStream(full).pipe(res);}catch(e){json(res,400,{error:e instanceof Error?e.message:'Request failed.'});}});
-server.listen(port,'0.0.0.0',()=>{console.log(`Farming Game Dashboard\nHost: http://localhost:${port}\nPlayers: ${joinUrl}`);});
+const server = http.createServer(async (req, res) => {
+  try {
+    const u = new URL(req.url || "/", `http://${req.headers.host}`);
+    if (u.pathname.startsWith("/api/")) {
+      const b = req.method === "GET" ? {} : await body(req);
+      if (u.pathname === "/api/games" && req.method === "POST") {
+        const c = code(),
+          g: Game = {
+            code: c,
+            hostToken: token(),
+            createdAt: new Date().toISOString(),
+            paused: false,
+            yearComplete: false,
+            players: [],
+            transactions: [],
+            revision: 1,
+          };
+        games[c] = g;
+        save();
+        return json(res, 201, { code: c, token: g.hostToken });
+      }
+      const c = String(b.code || u.searchParams.get("code") || "");
+      const g = games[c];
+      if (!g) return json(res, 404, { error: "Game not found." });
+      const a = auth(g, req);
+      if (u.pathname === "/api/join" && req.method === "POST") {
+        if (g.players.length >= 6)
+          return json(res, 409, { error: "This game already has 6 players." });
+        const name = String(b.name || "")
+          .trim()
+          .slice(0, 30);
+        if (!name) return json(res, 400, { error: "Name is required." });
+        const p: Player = {
+          id: id(),
+          token: token(),
+          name,
+          cash: STARTING_CASH,
+          debt: 0,
+          assets: [],
+          eliminated: false,
+          auditPassed: false,
+        };
+        g.players.push(p);
+        if (!g.currentPlayerId) g.currentPlayerId = p.id;
+        g.revision++;
+        save();
+        return json(res, 201, { token: p.token, playerId: p.id });
+      }
+      if (!a.host && !a.player)
+        return json(res, 401, { error: "Invalid game token." });
+      if (u.pathname === "/api/state")
+        return json(res, 200, publicGame(g, a.player, a.host));
+      if (u.pathname === "/api/transactions" && req.method === "POST") {
+        if (g.paused && !a.host)
+          return json(res, 409, { error: "Game is paused." });
+        const p = a.host
+          ? g.players.find((x) => x.id === b.playerId)
+          : a.player;
+        if (!p) return json(res, 404, { error: "Player not found." });
+        const kind = String(b.kind) as TxKind;
+        const category = String(b.meta?.category || "");
+        const offTurnPurchase = canRecordOffTurn(kind, category);
+        if (!a.host && g.currentPlayerId !== p.id && !offTurnPurchase)
+          return json(res, 409, {
+            error:
+              "It is not your turn. Off-turn entries are limited to acres, cows, and equipment purchases.",
+          });
+        const tx = apply(
+          g,
+          p,
+          kind,
+          Number(b.amount),
+          String(b.note || ""),
+          b.meta || {},
+          a.host,
+        );
+        return json(res, 201, { tx, state: publicGame(g, a.player, a.host) });
+      }
+      if (u.pathname === "/api/turn/finish" && req.method === "POST") {
+        if (!a.player || g.currentPlayerId !== a.player.id)
+          return json(res, 409, {
+            error: "Only the active player can finish the turn.",
+          });
+        const eligible = g.players.filter((p) => !p.eliminated);
+        const current = eligible.findIndex((p) => p.id === a.player?.id);
+        g.currentPlayerId = eligible[(current + 1) % eligible.length]?.id;
+        g.revision++;
+        save();
+        return json(res, 200, publicGame(g, a.player, false));
+      }
+      if (u.pathname === "/api/interest" && req.method === "POST") {
+        const p = a.host
+          ? g.players.find((x) => x.id === b.playerId)
+          : a.player;
+        if (!p) throw Error("Player not found.");
+        if (!a.host && g.currentPlayerId !== p.id)
+          return json(res, 409, {
+            error: "Interest can only be charged during your turn.",
+          });
+        const due = interestDue(p.debt);
+        if (!due) return json(res, 200, { due: 0 });
+        apply(
+          g,
+          p,
+          "expense",
+          due,
+          "10% bank-note interest",
+          { event: "interest" },
+          a.host,
+        );
+        return json(res, 201, { due });
+      }
+      if (!a.host) return json(res, 403, { error: "Host access required." });
+      if (u.pathname === "/api/host/pause" && req.method === "POST") {
+        g.paused = Boolean(b.paused);
+        g.revision++;
+        save();
+        return json(res, 200, publicGame(g, undefined, true));
+      }
+      if (u.pathname === "/api/host/player" && req.method === "PATCH") {
+        const p = g.players.find((x) => x.id === b.playerId);
+        if (!p) throw Error("Player not found.");
+        for (const k of ["name", "cash", "debt", "eliminated", "auditPassed"])
+          if (k in b) (p as any)[k] = b[k];
+        g.revision++;
+        save();
+        return json(res, 200, publicGame(g, undefined, true));
+      }
+      if (u.pathname === "/api/host/year" && req.method === "POST") {
+        g.yearComplete = Boolean(b.complete);
+        g.revision++;
+        save();
+        return json(res, 200, publicGame(g, undefined, true));
+      }
+      if (u.pathname === "/api/host/undo" && req.method === "POST") {
+        const tx = [...g.transactions].reverse().find((t) => !t.reversedBy);
+        if (!tx) throw Error("Nothing to undo.");
+        const p = g.players.find((x) => x.id === tx.playerId);
+        if (!p || !tx.meta?.before)
+          throw Error("Transaction cannot be undone.");
+        const restored = JSON.parse(String(tx.meta.before));
+        Object.assign(p, restored);
+        const undo: Transaction = {
+          id: id(),
+          at: new Date().toISOString(),
+          playerId: p.id,
+          kind: "expense",
+          amount: 0,
+          note: `Undo: ${tx.note || tx.kind}`,
+          meta: { undoes: tx.id },
+        };
+        tx.reversedBy = undo.id;
+        g.transactions.push(undo);
+        g.revision++;
+        save();
+        return json(res, 200, publicGame(g, undefined, true));
+      }
+      if (u.pathname === "/api/host/export") return json(res, 200, g);
+      if (u.pathname === "/api/host/restore" && req.method === "POST") {
+        const restored = b.game as Game;
+        if (
+          !restored ||
+          restored.code !== c ||
+          !Array.isArray(restored.players)
+        )
+          throw Error("Invalid save file.");
+        restored.hostToken = g.hostToken;
+        games[c] = restored;
+        restored.revision++;
+        save();
+        return json(res, 200, publicGame(restored, undefined, true));
+      }
+      return json(res, 404, { error: "Not found." });
+    }
+    let file = u.pathname === "/" ? "index.html" : u.pathname.slice(1);
+    const full = path.join(root, "public", file);
+    if (!full.startsWith(path.join(root, "public")) || !fs.existsSync(full))
+      return json(res, 404, { error: "Not found." });
+    const ext = path.extname(full);
+    res.writeHead(200, {
+      "content-type":
+        ext === ".css"
+          ? "text/css"
+          : ext === ".js"
+            ? "text/javascript"
+            : "text/html",
+    });
+    fs.createReadStream(full).pipe(res);
+  } catch (e) {
+    json(res, 400, {
+      error: e instanceof Error ? e.message : "Request failed.",
+    });
+  }
+});
+server.listen(port, "0.0.0.0", () => {
+  console.log(
+    `Farming Game Dashboard\nHost: http://localhost:${port}\nPlayers: ${joinUrl}`,
+  );
+});

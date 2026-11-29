@@ -1,51 +1,149 @@
-export type AssetCategory = 'land' | 'grain' | 'hay' | 'fruit' | 'cattle' | 'equipment' | 'other';
-export type Asset = { id: string; name: string; category: AssetCategory; quantity: number; unitValue: number; doubled?: boolean };
-export type Player = { id: string; token: string; name: string; cash: number; debt: number; assets: Asset[]; eliminated: boolean; auditPassed: boolean };
-export type TxKind = 'income' | 'expense' | 'purchase' | 'borrow' | 'repay' | 'asset-adjust' | 'harvest' | 'transfer';
-export type Transaction = { id: string; at: string; playerId: string; kind: TxKind; amount: number; note: string; meta?: Record<string, unknown>; reversedBy?: string };
+export type AssetCategory =
+  "land" | "grain" | "hay" | "fruit" | "cattle" | "equipment" | "other";
+export type Asset = {
+  id: string;
+  name: string;
+  category: AssetCategory;
+  quantity: number;
+  unitValue: number;
+  doubled?: boolean;
+};
+export type Player = {
+  id: string;
+  token: string;
+  name: string;
+  cash: number;
+  debt: number;
+  assets: Asset[];
+  eliminated: boolean;
+  auditPassed: boolean;
+};
+export type TxKind =
+  | "income"
+  | "expense"
+  | "purchase"
+  | "borrow"
+  | "repay"
+  | "asset-adjust"
+  | "harvest"
+  | "transfer";
+export type Transaction = {
+  id: string;
+  at: string;
+  playerId: string;
+  kind: TxKind;
+  amount: number;
+  note: string;
+  meta?: Record<string, unknown>;
+  reversedBy?: string;
+};
 
 export const STARTING_CASH = 5_000;
 export const STARTING_DEBT = 5_000;
 export const MAX_ORDINARY_CREDIT = 50_000;
-export const MIN_DOWN_PAYMENT = 0.20;
-export const NOTE_INTEREST_RATE = 0.10;
+export const MIN_DOWN_PAYMENT = 0.2;
+export const NOTE_INTEREST_RATE = 0.1;
 export const WIN_NET_ASSETS = 250_000;
 export const STARTING_ACRE_VALUE = 2_000;
 
 export function startingAssets(): Asset[] {
   return [
-    { id: crypto.randomUUID(), name: 'Wheat', category: 'grain', quantity: 10, unitValue: STARTING_ACRE_VALUE },
-    { id: crypto.randomUUID(), name: 'Hay', category: 'hay', quantity: 10, unitValue: STARTING_ACRE_VALUE }
+    {
+      id: crypto.randomUUID(),
+      name: "Wheat",
+      category: "grain",
+      quantity: 10,
+      unitValue: STARTING_ACRE_VALUE,
+    },
+    {
+      id: crypto.randomUUID(),
+      name: "Hay",
+      category: "hay",
+      quantity: 10,
+      unitValue: STARTING_ACRE_VALUE,
+    },
   ];
 }
 
-export function assetValue(player: Player) { return player.assets.reduce((sum, a) => sum + a.quantity * a.unitValue, 0); }
-export function netWorth(player: Player) { return player.cash + assetValue(player) - player.debt; }
-export function validateMoney(amount: number) { if (!Number.isFinite(amount) || amount <= 0 || Math.round(amount * 100) !== amount * 100) throw new Error('Amount must be a positive value with no more than two decimals.'); }
+export function assetValue(player: Player) {
+  return player.assets.reduce((sum, a) => sum + a.quantity * a.unitValue, 0);
+}
+export function netWorth(player: Player) {
+  return player.cash + assetValue(player) - player.debt;
+}
+export function validateMoney(amount: number) {
+  if (
+    !Number.isFinite(amount) ||
+    amount <= 0 ||
+    Math.round(amount * 100) !== amount * 100
+  )
+    throw new Error(
+      "Amount must be a positive value with no more than two decimals.",
+    );
+}
 
-export function validateTransaction(player: Player, kind: TxKind, amount: number, meta: Record<string, unknown> = {}) {
+export function validateTransaction(
+  player: Player,
+  kind: TxKind,
+  amount: number,
+  meta: Record<string, unknown> = {},
+) {
   validateMoney(amount);
-  if (player.eliminated) throw new Error('Eliminated players cannot record transactions.');
-  if (kind === 'expense' || kind === 'repay') {
-    if (amount > player.cash) throw new Error('Not enough cash.');
-    if (kind === 'repay' && amount > player.debt) throw new Error('Repayment exceeds bank notes.');
+  if (player.eliminated)
+    throw new Error("Eliminated players cannot record transactions.");
+  if (kind === "expense" || kind === "repay") {
+    if (amount > player.cash) throw new Error("Not enough cash.");
+    if (kind === "repay" && amount > player.debt)
+      throw new Error("Repayment exceeds bank notes.");
   }
-  if (kind === 'borrow' && player.debt + amount > MAX_ORDINARY_CREDIT && !meta.hostOverride) throw new Error('Ordinary bank credit cannot exceed $50,000. Host override is required for refinancing.');
-  if (kind === 'purchase') {
+  if (
+    kind === "borrow" &&
+    player.debt + amount > MAX_ORDINARY_CREDIT &&
+    !meta.hostOverride
+  )
+    throw new Error(
+      "Ordinary bank credit cannot exceed $50,000. Host override is required for refinancing.",
+    );
+  if (kind === "purchase") {
     const price = Number(meta.price ?? amount);
     const downPayment = Number(meta.downPayment ?? amount);
-    validateMoney(price); validateMoney(downPayment);
-    if (downPayment + 0.001 < price * MIN_DOWN_PAYMENT && !meta.hostOverride) throw new Error('Purchases require at least 20% down.');
-    if (downPayment > player.cash) throw new Error('Not enough cash for the down payment.');
+    validateMoney(price);
+    validateMoney(downPayment);
+    if (downPayment + 0.001 < price * MIN_DOWN_PAYMENT && !meta.hostOverride)
+      throw new Error("Purchases require at least 20% down.");
+    if (downPayment > player.cash)
+      throw new Error("Not enough cash for the down payment.");
     const financed = price - downPayment;
-    if (player.debt + financed > MAX_ORDINARY_CREDIT && !meta.hostOverride) throw new Error('Purchase financing exceeds the $50,000 ordinary credit limit.');
+    if (player.debt + financed > MAX_ORDINARY_CREDIT && !meta.hostOverride)
+      throw new Error(
+        "Purchase financing exceeds the $50,000 ordinary credit limit.",
+      );
   }
 }
 
 export function harvestAmount(rate: number, acreage: number, doubled = false) {
-  if (!Number.isFinite(rate) || !Number.isFinite(acreage) || rate < 0 || acreage <= 0) throw new Error('Harvest rate and acreage must be valid positive values.');
+  if (
+    !Number.isFinite(rate) ||
+    !Number.isFinite(acreage) ||
+    rate < 0 ||
+    acreage <= 0
+  )
+    throw new Error("Harvest rate and acreage must be valid positive values.");
   return rate * acreage * (doubled ? 2 : 1);
 }
 
-export function interestDue(debt: number) { return Math.round(debt * NOTE_INTEREST_RATE * 100) / 100; }
-export function winEligible(player: Player, currentYearComplete: boolean) { return netWorth(player) >= WIN_NET_ASSETS && player.auditPassed && currentYearComplete; }
+export function interestDue(debt: number) {
+  return Math.round(debt * NOTE_INTEREST_RATE * 100) / 100;
+}
+export function winEligible(player: Player, currentYearComplete: boolean) {
+  return (
+    netWorth(player) >= WIN_NET_ASSETS &&
+    player.auditPassed &&
+    currentYearComplete
+  );
+}
+export function canRecordOffTurn(kind: TxKind, category = "") {
+  return (
+    kind === "purchase" && ["land", "cattle", "equipment"].includes(category)
+  );
+}
