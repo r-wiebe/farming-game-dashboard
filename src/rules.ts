@@ -10,6 +10,13 @@ export const MIN_DOWN_PAYMENT = 0.20;
 export const NOTE_INTEREST_RATE = 0.10;
 export const WIN_NET_ASSETS = 250_000;
 
+export function startingAssets(): Asset[] {
+  return [
+    { id: crypto.randomUUID(), name: 'Wheat', category: 'grain', quantity: 10, unitValue: 0 },
+    { id: crypto.randomUUID(), name: 'Hay', category: 'hay', quantity: 10, unitValue: 0 }
+  ];
+}
+
 export function assetValue(player: Player) { return player.assets.reduce((sum, a) => sum + a.quantity * a.unitValue, 0); }
 export function netWorth(player: Player) { return player.cash + assetValue(player) - player.debt; }
 export function validateMoney(amount: number) { if (!Number.isFinite(amount) || amount <= 0 || Math.round(amount * 100) !== amount * 100) throw new Error('Amount must be a positive value with no more than two decimals.'); }
