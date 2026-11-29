@@ -1,0 +1,103 @@
+{
+  "schemaVersion": 1,
+  "edition": "1979 photographed instructions",
+  "purpose": "Structured rule facts for future app validation and automation",
+  "setup": {
+    "startingSpace": "christmas-vacation",
+    "direction": "clockwise",
+    "startingCash": 5000,
+    "startingBankNotes": 5000,
+    "startingAssets": [
+      {"commodity":"hay","quantity":10,"unit":"acres"},
+      {"commodity":"grain","quantity":10,"unit":"acres"}
+    ],
+    "startingOptionToBuyCards": 2,
+    "firstPlayer": "highest_single_die_roll"
+  },
+  "movement": {
+    "dice": 1,
+    "applyLandingSpace": true,
+    "forwardDestinationEffectsApplyInSameTurn": true,
+    "multiplePlayersMayShareSpace": true
+  },
+  "yearEnd": {
+    "annualWage": 5000,
+    "christmasBonusWhenAwarded": 1000
+  },
+  "ownershipEquivalencies": [
+    {"ownedCommodity":"grain","alsoHarvestsAs":["wheat","corn"],"sameAcreage":true},
+    {"ownedCommodity":"fruit","alsoHarvestsAs":["cherries","apples"],"sameAcreage":true}
+  ],
+  "harvest": {
+    "frequency": "first_landing_in_each_colored_harvest_season",
+    "dice": 1,
+    "lookup": "harvest-roll-sheet.json",
+    "lookupInputs": ["commodity","owned_quantity","dice_roll"],
+    "drawOperatingExpenseAfterHarvest": true,
+    "repeatLandingInSameSeason": {
+      "secondHarvest": false,
+      "applyLandingSpace": true
+    },
+    "livestockSale": {
+      "sells":"calf_crop",
+      "reducesOwnedCows":false
+    },
+    "cornerSpacesFollowPrintedColorBand": true
+  },
+  "doubledHarvest": {
+    "duration":"current_calendar_year",
+    "double":"rate_chart_payout",
+    "doNotDouble":"acreage",
+    "cornDoesNotDouble":"wheat",
+    "markerExpires":"after_relevant_crop_season"
+  },
+  "bank": {
+    "minimumPurchaseDownPaymentPercentage":20,
+    "ordinaryCreditLimit":50000,
+    "bankPaysAndCollectsAllAmounts":true
+  },
+  "optionToBuy": {
+    "exerciseWindow":{"start":"christmas-vacation","end":"spring-planting","inclusive":true},
+    "exercisedCardPlacement":"bottom_of_deck",
+    "cardsTradableBetweenPlayers":true,
+    "tradePrice":"negotiated",
+    "baseFarmCowCapacity":20,
+    "additionalCowsRequireLease":true,
+    "rateChartColumnsAreOwnershipLimits":false
+  },
+  "bankruptcy": {
+    "cashShortfallBeforeCreditLimit": {
+      "mayBorrowRequiredAmount":true,
+      "refinanceFee":1000,
+      "feeForm":"additional_bank_note"
+    },
+    "cashShortfallAtCreditLimit": {
+      "sellAssetsToBank":true,
+      "salePricePercentageOfOriginalPurchasePrice":50,
+      "continueUntil":"bank_and_current_debt_paid_in_full",
+      "remainInGameIfAssetsSufficient":true,
+      "eliminatedIfAssetsInsufficient":true
+    }
+  },
+  "endGame": {
+    "auditMustBeAnnounced":true,
+    "playContinuesUntilAuditedPlayerFinishesCalendarYear":true,
+    "settlementPoint":"reaches_or_passes_christmas",
+    "allPlayersAreCounted":true,
+    "netWorthFormula":"cash + property_and_equipment_at_purchase_price - bank_notes",
+    "fullTimeFarmerThreshold":250000,
+    "winner":"highest_net_worth"
+  },
+  "componentCounts": {
+    "optionToBuyCards": {
+      "fruit":5,
+      "hay":5,
+      "grain":5,
+      "livestock":5,
+      "tractor":3,
+      "harvester":3,
+      "eachLease":2,
+      "leaseTypes":4
+    }
+  }
+}

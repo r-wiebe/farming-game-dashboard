@@ -8,6 +8,9 @@ const board = JSON.parse(
 const rollSheet = JSON.parse(
   fs.readFileSync(new URL("../reference/harvest-roll-sheet.json", import.meta.url), "utf8"),
 );
+const gameRules = JSON.parse(
+  fs.readFileSync(new URL("../reference/game-rules.json", import.meta.url), "utf8"),
+);
 
 test("board reference has unique ordered spaces and valid movement targets", () => {
   assert.equal(board.spaces.length, 49);
@@ -69,4 +72,27 @@ test("harvest roll sheet preserves photographed corner and irregular values", ()
   assert.deepEqual(rollSheet.tables.grain.proceedsByRoll["4"], [3800, 7500, 11300, 15000, 18800, 22500]);
   assert.equal(rollSheet.tables.livestock.proceedsByRoll["3"][5], 16800);
   assert.equal(rollSheet.tables.livestock.proceedsByRoll["6"][5], 45000);
+});
+
+test("instruction reference preserves setup, bank, and end-game values", () => {
+  assert.equal(gameRules.setup.startingCash, 5000);
+  assert.equal(gameRules.setup.startingBankNotes, 5000);
+  assert.equal(gameRules.setup.startingOptionToBuyCards, 2);
+  assert.equal(gameRules.bank.minimumPurchaseDownPaymentPercentage, 20);
+  assert.equal(gameRules.bank.ordinaryCreditLimit, 50000);
+  assert.equal(gameRules.bankruptcy.cashShortfallBeforeCreditLimit.refinanceFee, 1000);
+  assert.equal(gameRules.bankruptcy.cashShortfallAtCreditLimit.salePricePercentageOfOriginalPurchasePrice, 50);
+  assert.equal(gameRules.endGame.fullTimeFarmerThreshold, 250000);
+  assert.equal(gameRules.endGame.winner, "highest_net_worth");
+});
+
+test("instruction reference preserves harvest and ownership rules", () => {
+  assert.equal(gameRules.harvest.frequency, "first_landing_in_each_colored_harvest_season");
+  assert.equal(gameRules.harvest.repeatLandingInSameSeason.secondHarvest, false);
+  assert.equal(gameRules.harvest.repeatLandingInSameSeason.applyLandingSpace, true);
+  assert.equal(gameRules.harvest.livestockSale.reducesOwnedCows, false);
+  assert.equal(gameRules.doubledHarvest.double, "rate_chart_payout");
+  assert.equal(gameRules.doubledHarvest.doNotDouble, "acreage");
+  assert.deepEqual(gameRules.ownershipEquivalencies[0].alsoHarvestsAs, ["wheat", "corn"]);
+  assert.deepEqual(gameRules.ownershipEquivalencies[1].alsoHarvestsAs, ["cherries", "apples"]);
 });

@@ -1,6 +1,6 @@
 # Board-space reference
 
-`board-spaces.json` is a machine-readable transcription of the financial and movement mechanics visible in the owner's photographed 1979 board. `harvest-roll-sheet.json` records every photographed Hay, Fruit, Grain, and Livestock payout for dice rolls 1–6. Both are kept for future app upgrades; the current app does not apply them automatically.
+`board-spaces.json` is a machine-readable transcription of the financial and movement mechanics visible in the owner's photographed 1979 board. `harvest-roll-sheet.json` records every photographed Hay, Fruit, Grain, and Livestock payout for dice rolls 1–6. `game-rules.json` records the setup, movement, harvest, banking, purchase-window, bankruptcy, and end-game mechanics confirmed by the photographed instructions. These files are kept for future app upgrades; the current app does not apply them automatically.
 
 The public file uses short original summaries instead of reproducing the board's full wording. Exact dollar amounts, percentages, multipliers, conditions, harvest adjustments, card draws, and destinations are retained. The photographs are not part of this repository.
 
