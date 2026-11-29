@@ -4,7 +4,7 @@ import path from 'node:path';
 import os from 'node:os';
 import crypto from 'node:crypto';
 import QRCode from 'qrcode';
-import { STARTING_ACRE_VALUE, STARTING_CASH, assetValue, netWorth, validateTransaction, harvestAmount, interestDue, startingAssets, winEligible, type Player, type Transaction, type TxKind } from './rules.ts';
+import { STARTING_ACRE_VALUE, STARTING_CASH, STARTING_DEBT, assetValue, netWorth, validateTransaction, harvestAmount, interestDue, startingAssets, winEligible, type Player, type Transaction, type TxKind } from './rules.ts';
 
 type Game = { code: string; hostToken: string; createdAt: string; paused: boolean; yearComplete: boolean; players: Player[]; transactions: Transaction[]; revision: number };
 const root = path.resolve(import.meta.dirname, '..');
@@ -15,7 +15,7 @@ const dataDir = path.join(root, 'data'); fs.mkdirSync(dataDir, { recursive: true
 const stateFile = path.join(dataDir, 'games.json');
 let games: Record<string, Game> = {};
 try { games = JSON.parse(fs.readFileSync(stateFile, 'utf8')); } catch {}
-const save = () => { for(const game of Object.values(games))for(const player of game.players){if(player.assets.length===0&&!game.transactions.some(tx=>tx.playerId===player.id))player.assets=startingAssets();for(const asset of player.assets)if((asset.name==='Wheat'||asset.name==='Hay')&&asset.unitValue===0)asset.unitValue=STARTING_ACRE_VALUE} const tmp = stateFile + '.tmp'; fs.writeFileSync(tmp, JSON.stringify(games, null, 2)); fs.renameSync(tmp, stateFile); };
+const save = () => { for(const game of Object.values(games))for(const player of game.players){const untouched=!game.transactions.some(tx=>tx.playerId===player.id);if(player.assets.length===0&&untouched)player.assets=startingAssets();if(player.cash===STARTING_CASH&&player.debt===0&&untouched)player.debt=STARTING_DEBT;for(const asset of player.assets)if((asset.name==='Wheat'||asset.name==='Hay')&&asset.unitValue===0)asset.unitValue=STARTING_ACRE_VALUE} const tmp = stateFile + '.tmp'; fs.writeFileSync(tmp, JSON.stringify(games, null, 2)); fs.renameSync(tmp, stateFile); };
 const id = () => crypto.randomUUID();
 const token = () => crypto.randomBytes(18).toString('base64url');
 const code = () => { let c=''; do c = String(crypto.randomInt(1000, 10000)); while (games[c]); return c; };

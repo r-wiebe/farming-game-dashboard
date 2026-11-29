@@ -5,6 +5,7 @@ export type TxKind = 'income' | 'expense' | 'purchase' | 'borrow' | 'repay' | 'a
 export type Transaction = { id: string; at: string; playerId: string; kind: TxKind; amount: number; note: string; meta?: Record<string, unknown>; reversedBy?: string };
 
 export const STARTING_CASH = 5_000;
+export const STARTING_DEBT = 5_000;
 export const MAX_ORDINARY_CREDIT = 50_000;
 export const MIN_DOWN_PAYMENT = 0.20;
 export const NOTE_INTEREST_RATE = 0.10;
