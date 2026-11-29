@@ -5,6 +5,18 @@ let session = JSON.parse(localStorage.getItem("farm-session") || "null"),
   state = null,
   poll,
   renderedRevision = null;
+const assetCatalog = [
+  ["wheat", "Wheat", "grain", 2000],
+  ["hay", "Hay", "hay", 2000],
+  ["fruit", "Fruit", "fruit", 5000],
+  ["cow", "Cow", "cattle", 500],
+  ["tractor", "Tractor", "equipment", 10000],
+  ["harvester", "Harvester", "equipment", 10000],
+  ["ahtanum", "Ahtanum Ridge lifetime lease", "land", 10000],
+  ["rattlesnake", "Rattlesnake Ridge lifetime lease", "land", 15000],
+  ["cascade", "Cascade Range lifetime lease", "land", 20000],
+  ["toppenish", "Toppenish Ridge lifetime lease", "land", 25000],
+];
 const money = (n) =>
   new Intl.NumberFormat("en-US", {
     style: "currency",
@@ -154,12 +166,42 @@ function player() {
   const extras = () =>
     (extra.innerHTML =
       kind.value === "purchase"
-        ? `<div class="stack"><label>Asset name<input name="assetName" required></label><label>Category<select name="category">${isTurn ? "<option>land</option><option>grain</option><option>hay</option><option>fruit</option><option>cattle</option><option>equipment</option><option>other</option>" : '<option value="land">Acres</option><option value="cattle">Cows</option><option value="equipment">Equipment</option>'}</select></label><label>Total price<input name="price" type="number" min=".01" step=".01" required></label><label>Down payment<input name="downPayment" type="number" min=".01" step=".01" required></label><label>Quantity<input name="quantity" type="number" min="1" step="1" value="1"></label></div>`
+        ? `<div class="stack"><label>Asset<select id="asset-preset" name="assetKey"><option value="">Choose an asset</option>${assetCatalog.map(([key, name, , value]) => `<option value="${key}">${name} — ${money(value)} each</option>`).join("")}<option value="custom">Other asset</option></select></label><label>Asset name<input name="assetName" required></label><label>Category<select name="category">${isTurn ? "<option>land</option><option>grain</option><option>hay</option><option>fruit</option><option>cattle</option><option>equipment</option><option>other</option>" : '<option value="land">Land</option><option value="grain">Wheat acres</option><option value="hay">Hay acres</option><option value="fruit">Fruit acres</option><option value="cattle">Cows</option><option value="equipment">Equipment</option>'}</select></label><label>Quantity<input name="quantity" type="number" min="1" step="1" value="1"></label><label>Total price<input name="price" type="number" min=".01" step=".01" required></label><label>Down payment<input name="downPayment" type="number" min=".01" step=".01" required></label></div>`
         : kind.value === "harvest"
           ? `<div class="stack"><label>Rate per acre<input name="rate" type="number" min="0" step=".01" required></label><label>Crop acreage<input name="acreage" type="number" min="1" step="1" required></label><label><input name="doubled" type="checkbox"> Doubled harvest marker applies</label></div>`
           : "");
-  kind.onchange = extras;
+  const wireAssetPreset = () => {
+    const preset = document.querySelector("#asset-preset");
+    if (!preset) return;
+    const form = document.querySelector("#tx"),
+      quantity = form.elements.quantity,
+      price = form.elements.price,
+      downPayment = form.elements.downPayment,
+      amount = form.elements.amount;
+    const updatePrice = () => {
+      const asset = assetCatalog.find(([key]) => key === preset.value);
+      if (asset) {
+        price.value = asset[3] * Number(quantity.value || 1);
+        downPayment.value = Math.ceil(Number(price.value) * 0.2);
+        amount.value = downPayment.value;
+      }
+    };
+    preset.onchange = () => {
+      const asset = assetCatalog.find(([key]) => key === preset.value);
+      if (!asset) return;
+      form.elements.assetName.value = asset[1];
+      form.elements.category.value = asset[2];
+      updatePrice();
+    };
+    quantity.oninput = updatePrice;
+    downPayment.oninput = () => (amount.value = downPayment.value);
+  };
+  kind.onchange = () => {
+    extras();
+    wireAssetPreset();
+  };
   extras();
+  wireAssetPreset();
   document.querySelector("#tx").onsubmit = submitTx;
   if (isTurn)
     document.querySelector("#finish").onclick = async () => {
@@ -183,6 +225,7 @@ async function submitTx(e) {
   if (kind === "purchase")
     Object.assign(meta, {
       name: f.get("assetName"),
+      assetKey: f.get("assetKey"),
       category: f.get("category"),
       price: Number(f.get("price")),
       downPayment: Number(f.get("downPayment")),

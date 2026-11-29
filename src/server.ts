@@ -5,6 +5,7 @@ import os from "node:os";
 import crypto from "node:crypto";
 import QRCode from "qrcode";
 import {
+  ASSET_CATALOG,
   STARTING_ACRE_VALUE,
   STARTING_CASH,
   STARTING_DEBT,
@@ -158,13 +159,14 @@ function apply(
   }
   if (kind === "purchase") {
     const price = Number(meta.price || amount),
-      down = Number(meta.downPayment || amount);
+      down = Number(meta.downPayment || amount),
+      catalogAsset = ASSET_CATALOG.find((a) => a.key === meta.assetKey);
     p.cash -= down;
     p.debt += price - down;
     p.assets.push({
       id: id(),
-      name: String(meta.name || "Asset"),
-      category: String(meta.category || "other") as any,
+      name: catalogAsset?.name || String(meta.name || "Asset"),
+      category: (catalogAsset?.category || String(meta.category || "other")) as any,
       quantity: Number(meta.quantity || 1),
       unitValue: price / Number(meta.quantity || 1),
     });

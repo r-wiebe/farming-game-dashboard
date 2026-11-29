@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
+  ASSET_CATALOG,
   STARTING_CASH,
   STARTING_DEBT,
   assetValue,
@@ -106,11 +107,54 @@ test("players start with $5,000 cash and $5,000 in bank notes", () => {
     40000,
   );
 });
+test("asset catalog uses the confirmed board values", () => {
+  assert.deepEqual(
+    Object.fromEntries(ASSET_CATALOG.map((a) => [a.key, a.unitValue])),
+    {
+      wheat: 2000,
+      hay: 2000,
+      fruit: 5000,
+      cow: 500,
+      tractor: 10000,
+      harvester: 10000,
+      ahtanum: 10000,
+      rattlesnake: 15000,
+      cascade: 20000,
+      toppenish: 25000,
+    },
+  );
+});
+test("catalog purchases reject altered board values", () => {
+  assert.doesNotThrow(() =>
+    validateTransaction(p(), "purchase", 100, {
+      assetKey: "cow",
+      price: 500,
+      downPayment: 100,
+      quantity: 1,
+    }),
+  );
+  assert.throws(
+    () =>
+      validateTransaction(p(), "purchase", 100, {
+        assetKey: "cow",
+        price: 600,
+        downPayment: 100,
+        quantity: 1,
+      }),
+    /board value/,
+  );
+});
 test("off-turn entries only allow acres, cows, and equipment purchases", () => {
-  for (const category of ["land", "cattle", "equipment"])
+  for (const category of [
+    "land",
+    "grain",
+    "hay",
+    "fruit",
+    "cattle",
+    "equipment",
+  ])
     assert.equal(canRecordOffTurn("purchase", category), true);
-  for (const category of ["grain", "hay", "fruit", "other"])
-    assert.equal(canRecordOffTurn("purchase", category), false);
+  assert.equal(canRecordOffTurn("purchase", "other"), false);
   assert.equal(canRecordOffTurn("income", "land"), false);
   assert.equal(canRecordOffTurn("expense", "equipment"), false);
 });

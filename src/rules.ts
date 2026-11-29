@@ -45,6 +45,18 @@ export const MIN_DOWN_PAYMENT = 0.2;
 export const NOTE_INTEREST_RATE = 0.1;
 export const WIN_NET_ASSETS = 250_000;
 export const STARTING_ACRE_VALUE = 2_000;
+export const ASSET_CATALOG = [
+  { key: "wheat", name: "Wheat", category: "grain", unitValue: 2_000 },
+  { key: "hay", name: "Hay", category: "hay", unitValue: 2_000 },
+  { key: "fruit", name: "Fruit", category: "fruit", unitValue: 5_000 },
+  { key: "cow", name: "Cow", category: "cattle", unitValue: 500 },
+  { key: "tractor", name: "Tractor", category: "equipment", unitValue: 10_000 },
+  { key: "harvester", name: "Harvester", category: "equipment", unitValue: 10_000 },
+  { key: "ahtanum", name: "Ahtanum Ridge lifetime lease", category: "land", unitValue: 10_000 },
+  { key: "rattlesnake", name: "Rattlesnake Ridge lifetime lease", category: "land", unitValue: 15_000 },
+  { key: "cascade", name: "Cascade Range lifetime lease", category: "land", unitValue: 20_000 },
+  { key: "toppenish", name: "Toppenish Ridge lifetime lease", category: "land", unitValue: 25_000 },
+] as const;
 
 export function startingAssets(): Asset[] {
   return [
@@ -107,8 +119,14 @@ export function validateTransaction(
   if (kind === "purchase") {
     const price = Number(meta.price ?? amount);
     const downPayment = Number(meta.downPayment ?? amount);
+    const catalogAsset = ASSET_CATALOG.find((a) => a.key === meta.assetKey);
     validateMoney(price);
     validateMoney(downPayment);
+    if (
+      catalogAsset &&
+      price !== catalogAsset.unitValue * Number(meta.quantity || 1)
+    )
+      throw new Error(`${catalogAsset.name} must use its board value.`);
     if (downPayment + 0.001 < price * MIN_DOWN_PAYMENT && !meta.hostOverride)
       throw new Error("Purchases require at least 20% down.");
     if (downPayment > player.cash)
@@ -144,6 +162,9 @@ export function winEligible(player: Player, currentYearComplete: boolean) {
 }
 export function canRecordOffTurn(kind: TxKind, category = "") {
   return (
-    kind === "purchase" && ["land", "cattle", "equipment"].includes(category)
+    kind === "purchase" &&
+    ["land", "grain", "hay", "fruit", "cattle", "equipment"].includes(
+      category,
+    )
   );
 }

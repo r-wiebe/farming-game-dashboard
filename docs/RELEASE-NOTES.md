@@ -4,6 +4,8 @@
 
 ### Added
 
+- Asset purchase presets now include wheat and hay at $2,000 per acre, fruit at $5,000 per acre, cows at $500 each, $10,000 tractors and harvesters, and the four confirmed lifetime ridge leases.
+- Players can buy wheat, hay, and fruit acreage between turns, along with cows, equipment, and land.
 - New players begin with $5,000 cash and a $5,000 bank note.
 - In-progress host dashboard keeps players in playing order, emphasizes available cash and debt, and shows net-worth progress as secondary context.
 - New players begin with 10 acres each of wheat and hay, valued at $2,000 per acre.
