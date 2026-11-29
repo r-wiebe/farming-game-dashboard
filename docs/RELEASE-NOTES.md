@@ -15,6 +15,7 @@
 
 ### Changed
 
+- A turn now asks for its board-space or card description only once, and every entered line item can be edited before the turn is finished.
 - Harvest proceeds are now entered directly as an amount and description, without rate, acreage, or doubled-harvest fields.
 - Asset purchases no longer repeat the down payment in a generic amount field, and preset assets hide custom name and category fields.
 - The host financial dashboard now uses more of the screen while public activity stays in a compact sidebar.

@@ -29,6 +29,7 @@ type Game = {
   players: Player[];
   transactions: Transaction[];
   currentTurnTransactionIds?: string[];
+  currentTurnDescription?: string;
   revision: number;
   currentPlayerId?: string;
 };
@@ -49,6 +50,13 @@ try {
 const save = () => {
   for (const game of Object.values(games)) {
     game.currentTurnTransactionIds ||= [];
+    if (!game.currentTurnDescription && game.currentTurnTransactionIds.length) {
+      const firstTurnItem = game.transactions.find(
+        (transaction) =>
+          transaction.id === game.currentTurnTransactionIds![0],
+      );
+      game.currentTurnDescription = firstTurnItem?.note || "Current turn";
+    }
     if (!game.currentPlayerId && game.players.length)
       game.currentPlayerId = game.players[0].id;
     for (const player of game.players) {
@@ -84,6 +92,7 @@ const publicGame = (g: Game, requester?: Player, isHost = false) => ({
   paused: g.paused,
   revision: g.revision,
   currentPlayerId: g.currentPlayerId,
+  currentTurnDescription: g.currentTurnDescription || "",
   currentTurnItems: (g.currentTurnTransactionIds || [])
     .map((transactionId) =>
       g.transactions.find((transaction) => transaction.id === transactionId),
@@ -141,6 +150,7 @@ function advanceTurn(g: Game) {
   const current = eligible.findIndex((p) => p.id === g.currentPlayerId);
   g.currentPlayerId = eligible[(current + 1) % eligible.length]?.id;
   g.currentTurnTransactionIds = [];
+  g.currentTurnDescription = "";
   g.revision++;
   save();
 }
@@ -159,6 +169,7 @@ function apply(
   note: string,
   meta: Record<string, unknown>,
   host = false,
+  persist = true,
 ) {
   validateTransaction(p, kind, amount, {
     ...meta,
@@ -216,7 +227,7 @@ function apply(
     g.currentTurnTransactionIds.push(tx.id);
   }
   g.revision++;
-  save();
+  if (persist) save();
   return tx;
 }
 
@@ -235,6 +246,7 @@ const server = http.createServer(async (req, res) => {
             players: [],
             transactions: [],
             currentTurnTransactionIds: [],
+            currentTurnDescription: "",
             revision: 1,
           };
         games[c] = g;
@@ -287,6 +299,8 @@ const server = http.createServer(async (req, res) => {
             error:
               "It is not your turn. Off-turn entries are limited to acres, cows, and equipment purchases.",
           });
+        if (g.currentPlayerId === p.id && !g.currentTurnDescription)
+          g.currentTurnDescription = String(b.note || "").trim();
         const tx = apply(
           g,
           p,
@@ -297,6 +311,92 @@ const server = http.createServer(async (req, res) => {
           a.host,
         );
         return json(res, 201, { tx, state: publicGame(g, a.player, a.host) });
+      }
+      if (u.pathname === "/api/turn/item" && req.method === "PATCH") {
+        if (g.paused)
+          return json(res, 409, { error: "Game is paused." });
+        if (!a.player || g.currentPlayerId !== a.player.id)
+          return json(res, 409, {
+            error: "Only the active player can edit this turn.",
+          });
+        const turnIds = g.currentTurnTransactionIds || [];
+        if (!turnIds.includes(String(b.transactionId)))
+          return json(res, 404, { error: "Turn item not found." });
+        const original = g.transactions.find(
+          (transaction) => transaction.id === b.transactionId,
+        );
+        const requestedKind = String(b.kind || original?.kind) as TxKind;
+        const editableKinds: TxKind[] = [
+          "income",
+          "expense",
+          "borrow",
+          "repay",
+          "harvest",
+        ];
+        if (
+          !original ||
+          (original.kind === "purchase" && requestedKind !== "purchase") ||
+          (original.kind !== "purchase" && !editableKinds.includes(requestedKind))
+        )
+          return json(res, 400, {
+            error: "This transaction type cannot be changed.",
+          });
+        const first = g.transactions.find(
+          (transaction) => transaction.id === turnIds[0],
+        );
+        if (!first?.meta?.before)
+          throw Error("Turn items cannot be recalculated.");
+        const temporary = structuredClone(g);
+        const temporaryPlayer = temporary.players.find(
+          (player) => player.id === a.player!.id,
+        );
+        if (!temporaryPlayer) throw Error("Player not found.");
+        Object.assign(temporaryPlayer, JSON.parse(String(first.meta.before)));
+        const specifications = turnIds.map((transactionId) => {
+          const transaction = g.transactions.find(
+            (candidate) => candidate.id === transactionId,
+          );
+          if (!transaction) throw Error("Turn item not found.");
+          const amount =
+            transaction.id === b.transactionId
+              ? Number(b.amount)
+              : transaction.amount;
+          const kind =
+            transaction.id === b.transactionId
+              ? requestedKind
+              : transaction.kind;
+          const meta = { ...(transaction.meta || {}) };
+          delete meta.before;
+          if (transaction.kind === "purchase" && transaction.id === b.transactionId)
+            meta.downPayment = amount;
+          return {
+            kind,
+            amount,
+            note: transaction.note,
+            meta,
+          };
+        });
+        temporary.transactions = temporary.transactions.filter(
+          (transaction) => !turnIds.includes(transaction.id),
+        );
+        temporary.currentTurnTransactionIds = [];
+        for (const specification of specifications)
+          apply(
+            temporary,
+            temporaryPlayer,
+            specification.kind,
+            specification.amount,
+            specification.note,
+            specification.meta,
+            false,
+            false,
+          );
+        Object.assign(a.player, temporaryPlayer);
+        g.transactions = temporary.transactions;
+        g.currentTurnTransactionIds = temporary.currentTurnTransactionIds;
+        g.revision = temporary.revision;
+        save();
+        return json(res, 200, publicGame(g, a.player, false));
       }
       if (u.pathname === "/api/turn/finish" && req.method === "POST") {
         if (!a.player || g.currentPlayerId !== a.player.id)

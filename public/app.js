@@ -169,10 +169,22 @@ function player() {
   const typeOptions = isTurn
     ? '<option value="income">Income / card payment</option><option value="expense">Expense</option><option value="purchase">Purchase asset</option><option value="borrow">Borrow from bank</option><option value="repay">Repay bank note</option><option value="harvest">Harvest proceeds</option>'
     : '<option value="purchase">Buy acres, cows, or equipment</option>';
+  const itemLabels = {
+    income: "Income",
+    expense: "Expense",
+    purchase: "Purchase payment",
+    borrow: "Borrowed",
+    repay: "Debt repayment",
+    harvest: "Harvest proceeds",
+  };
+  const descriptionField =
+    isTurn && state.currentTurnDescription
+      ? `<div class="turn-description"><span class="muted">Board space or card</span><strong>${state.currentTurnDescription}</strong></div>`
+      : '<label>Description<input name="note" maxlength="100" placeholder="Board space or card" required></label>';
   const turnSummary = isTurn
-    ? `<div class="turn-summary"><div class="turn-summary-head"><h3>This turn</h3><strong class="${turnNet >= 0 ? "positive" : "negative"}">${turnNet >= 0 ? "+" : "−"}${money(Math.abs(turnNet))}</strong></div>${turnItems.length ? turnItems.map((item) => { const effect = cashEffect(item); return `<div class="turn-summary-item"><span>${item.note || item.kind}</span><b class="${effect >= 0 ? "positive" : "negative"}">${effect >= 0 ? "+" : "−"}${money(Math.abs(effect))}</b></div>`; }).join("") : '<p class="muted">No items added yet.</p>'}</div><div class="finish-panel"><span>Review the turn total, then finish.</span><button id="finish" ${state.paused ? "disabled" : ""}>Finish turn</button></div>`
+    ? `<div class="turn-summary"><div class="turn-summary-head"><h3>This turn</h3><strong class="${turnNet >= 0 ? "positive" : "negative"}">${turnNet >= 0 ? "+" : "−"}${money(Math.abs(turnNet))}</strong></div>${turnItems.length ? turnItems.map((item) => { const effect = cashEffect(item); return `<div class="turn-summary-item" data-id="${item.id}"><span>${itemLabels[item.kind] || item.kind}</span><b class="${effect >= 0 ? "positive" : "negative"}">${effect >= 0 ? "+" : "−"}${money(Math.abs(effect))}</b><button type="button" class="edit-turn-item">Edit</button></div>`; }).join("") : '<p class="muted">No items added yet.</p>'}</div><div class="finish-panel"><span>Review the turn total, then finish.</span><button id="finish" ${state.paused ? "disabled" : ""}>Finish turn</button></div>`
     : '<p class="muted">While waiting, you may only buy additional acres, cows, or equipment.</p>';
-  app.innerHTML = `<div class="stack"><section class="card"><span class="eyebrow" style="color:#8a5a08">${state.paused ? "GAME PAUSED" : isTurn ? "YOUR TURN" : "WAITING FOR YOUR TURN"}</span><h2>${me.name}</h2><div class="grid"><div><div class="metric positive">${money(me.cash)}</div><span class="muted">Cash available</span></div><div><div class="metric negative">${money(me.debt)}</div><span class="muted">Bank notes</span></div><div><div class="metric">${money(me.netWorth)}</div><span class="muted">Net worth</span></div><div><div class="metric">${money(me.assetValue)}</div><span class="muted">Assets</span></div></div></section><div class="two"><section class="card"><h2>${isTurn ? "Add turn item" : "Off-turn purchase"}</h2><form id="tx" class="stack"><label>Type<select name="kind" id="kind">${typeOptions}</select></label><label id="amount-field">Amount<input name="amount" type="number" min=".01" step=".01" inputmode="decimal" required></label><label>Description<input name="note" maxlength="100" placeholder="Board space or card" required></label><div id="extra"></div><button ${state.paused ? "disabled" : ""}>${isTurn ? "Add item to turn" : "Record purchase"}</button></form>${turnSummary}</section><section class="card"><h2>Your assets</h2>${me.assets?.map((a) => `<div class="feed-item"><b>${a.name}</b><div>${a.quantity} × ${money(a.unitValue)} = ${money(a.quantity * a.unitValue)}</div></div>`).join("") || '<p class="muted">No purchased assets recorded yet.</p>'}<h2 style="margin-top:20px">Activity</h2>${feed()}</section></div></div>`;
+  app.innerHTML = `<div class="stack"><section class="card"><span class="eyebrow" style="color:#8a5a08">${state.paused ? "GAME PAUSED" : isTurn ? "YOUR TURN" : "WAITING FOR YOUR TURN"}</span><h2>${me.name}</h2><div class="grid"><div><div class="metric positive">${money(me.cash)}</div><span class="muted">Cash available</span></div><div><div class="metric negative">${money(me.debt)}</div><span class="muted">Bank notes</span></div><div><div class="metric">${money(me.netWorth)}</div><span class="muted">Net worth</span></div><div><div class="metric">${money(me.assetValue)}</div><span class="muted">Assets</span></div></div></section><div class="two"><section class="card"><h2>${isTurn ? "Add turn item" : "Off-turn purchase"}</h2><form id="tx" class="stack"><label>Type<select name="kind" id="kind">${typeOptions}</select></label><label id="amount-field">Amount<input name="amount" type="number" min=".01" step=".01" inputmode="decimal" required></label>${descriptionField}<div id="extra"></div><button ${state.paused ? "disabled" : ""}>${isTurn ? "Add item to turn" : "Record purchase"}</button></form>${turnSummary}</section><section class="card"><h2>Your assets</h2>${me.assets?.map((a) => `<div class="feed-item"><b>${a.name}</b><div>${a.quantity} × ${money(a.unitValue)} = ${money(a.quantity * a.unitValue)}</div></div>`).join("") || '<p class="muted">No purchased assets recorded yet.</p>'}<h2 style="margin-top:20px">Activity</h2>${feed()}</section></div></div>`;
   const kind = document.querySelector("#kind"),
     extra = document.querySelector("#extra");
   const extras = () =>
@@ -221,6 +233,39 @@ function player() {
   kind.onchange = configureKind;
   configureKind();
   document.querySelector("#tx").onsubmit = submitTx;
+  document.querySelectorAll(".edit-turn-item").forEach((button) => {
+    button.onclick = () => {
+      const row = button.closest(".turn-summary-item"),
+        item = turnItems.find((candidate) => candidate.id === row.dataset.id);
+      const editTypes = [
+        ["income", "Income"],
+        ["expense", "Expense"],
+        ["borrow", "Borrow"],
+        ["repay", "Repay debt"],
+        ["harvest", "Harvest proceeds"],
+      ];
+      row.innerHTML = `<form class="edit-turn-form">${item.kind === "purchase" ? '<input type="hidden" name="kind" value="purchase"><div><span class="muted">Type</span><strong>Purchase payment</strong></div>' : `<label>Type<select name="kind">${editTypes.map(([value, label]) => `<option value="${value}" ${item.kind === value ? "selected" : ""}>${label}</option>`).join("")}</select></label>`}<label>Amount<input name="amount" type="number" min=".01" step=".01" inputmode="decimal" value="${item.amount}" required></label><div class="row"><button>Save</button><button type="button" class="secondary cancel-edit">Cancel</button></div></form>`;
+      row.querySelector(".cancel-edit").onclick = renderGame;
+      row.querySelector("form").onsubmit = async (event) => {
+        event.preventDefault();
+        try {
+          state = await api("/api/turn/item", {
+            method: "PATCH",
+            body: JSON.stringify({
+              code: session.code,
+              transactionId: item.id,
+              kind: new FormData(event.target).get("kind"),
+              amount: Number(new FormData(event.target).get("amount")),
+            }),
+          });
+          msg("Turn item updated");
+          renderGame();
+        } catch (error) {
+          msg(error.message, true);
+        }
+      };
+    };
+  });
   if (isTurn)
     document.querySelector("#finish").onclick = async () => {
       try {
@@ -259,7 +304,7 @@ async function submitTx(e) {
           kind === "purchase"
             ? Number(meta.downPayment)
             : Number(f.get("amount")),
-        note: f.get("note"),
+        note: f.get("note") || state.currentTurnDescription,
         meta,
       }),
     });
