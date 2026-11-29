@@ -130,10 +130,10 @@ test("asset catalog uses the confirmed board values", () => {
       cow: 500,
       tractor: 10000,
       harvester: 10000,
-      ahtanum: 10000,
-      rattlesnake: 15000,
-      cascade: 20000,
-      toppenish: 25000,
+      ahtanum: 20000,
+      rattlesnake: 30000,
+      cascade: 40000,
+      toppenish: 50000,
     },
   );
 });

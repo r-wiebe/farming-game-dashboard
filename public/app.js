@@ -12,10 +12,10 @@ const assetCatalog = [
   ["cow", "Cow", "cattle", 500],
   ["tractor", "Tractor", "equipment", 10000],
   ["harvester", "Harvester", "equipment", 10000],
-  ["ahtanum", "Ahtanum Ridge lifetime lease", "land", 10000],
-  ["rattlesnake", "Rattlesnake Ridge lifetime lease", "land", 15000],
-  ["cascade", "Cascade Range lifetime lease", "land", 20000],
-  ["toppenish", "Toppenish Ridge lifetime lease", "land", 25000],
+  ["ahtanum", "Ahtanum Ridge lifetime lease", "land", 20000],
+  ["rattlesnake", "Rattlesnake Ridge lifetime lease", "land", 30000],
+  ["cascade", "Cascade Range lifetime lease", "land", 40000],
+  ["toppenish", "Toppenish Ridge lifetime lease", "land", 50000],
 ];
 const money = (n) =>
   new Intl.NumberFormat("en-US", {

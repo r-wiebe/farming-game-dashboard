@@ -53,10 +53,10 @@ export const ASSET_CATALOG = [
   { key: "cow", name: "Cow", category: "cattle", unitValue: 500 },
   { key: "tractor", name: "Tractor", category: "equipment", unitValue: 10_000 },
   { key: "harvester", name: "Harvester", category: "equipment", unitValue: 10_000 },
-  { key: "ahtanum", name: "Ahtanum Ridge lifetime lease", category: "land", unitValue: 10_000 },
-  { key: "rattlesnake", name: "Rattlesnake Ridge lifetime lease", category: "land", unitValue: 15_000 },
-  { key: "cascade", name: "Cascade Range lifetime lease", category: "land", unitValue: 20_000 },
-  { key: "toppenish", name: "Toppenish Ridge lifetime lease", category: "land", unitValue: 25_000 },
+  { key: "ahtanum", name: "Ahtanum Ridge lifetime lease", category: "land", unitValue: 20_000 },
+  { key: "rattlesnake", name: "Rattlesnake Ridge lifetime lease", category: "land", unitValue: 30_000 },
+  { key: "cascade", name: "Cascade Range lifetime lease", category: "land", unitValue: 40_000 },
+  { key: "toppenish", name: "Toppenish Ridge lifetime lease", category: "land", unitValue: 50_000 },
 ] as const;
 
 export function startingAssets(): Asset[] {
