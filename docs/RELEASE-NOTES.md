@@ -37,6 +37,7 @@
 
 ### Fixed
 
+- Purchase activity now names the asset and quantity bought instead of showing only the board space and payment.
 - The bank-note payoff button now stays aligned to the right of the balance row.
 - Host dashboard debt bars now use the $50,000 maximum player debt as their fixed scale.
 - Mobile cards, turn summaries, edit controls, forms, and long labels now stay within the phone screen and stack cleanly at narrow widths.

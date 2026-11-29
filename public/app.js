@@ -101,7 +101,11 @@ function feed() {
       .filter((t) => !t.reversedBy && !t.note.startsWith("Undo:"))
       .map((t) => {
         const p = state.players.find((p) => p.id === t.playerId);
-        return `<div class="feed-item"><b>${p?.name || "Player"}</b> · ${t.kind}<div>${t.note || "Game transaction"} — ${money(t.amount)}</div><span class="muted">${new Date(t.at).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}${t.reversedBy ? " · undone" : ""}</span></div>`;
+        const detail =
+          t.kind === "purchase" && t.assetName
+            ? `${t.note || "Purchase"} · Bought ${t.assetQuantity || 1} ${t.assetName}`
+            : t.note || "Game transaction";
+        return `<div class="feed-item"><b>${p?.name || "Player"}</b> · ${t.kind}<div>${detail} — ${money(t.amount)}</div><span class="muted">${new Date(t.at).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}${t.reversedBy ? " · undone" : ""}</span></div>`;
       })
       .join("") || '<p class="muted">Transactions will appear here.</p>'
   }</div>`;

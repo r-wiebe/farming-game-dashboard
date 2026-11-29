@@ -130,7 +130,19 @@ const publicGame = (g: Game, requester?: Player, isHost = false) => ({
   })),
   transactions: [...g.transactions]
     .reverse()
-    .map((t) => ({ ...t, note: t.note, meta: undefined })),
+    .map((t) => ({
+      ...t,
+      note: t.note,
+      assetName:
+        t.kind === "purchase"
+          ? t.meta?.assetKey === "wheat"
+            ? "Grain"
+            : t.meta?.name
+          : undefined,
+      assetQuantity:
+        t.kind === "purchase" ? Number(t.meta?.quantity || 1) : undefined,
+      meta: undefined,
+    })),
 });
 function json(res: http.ServerResponse, status: number, body: unknown) {
   res.writeHead(status, {
