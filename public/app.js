@@ -167,9 +167,7 @@ function player() {
     (extra.innerHTML =
       kind.value === "purchase"
         ? `<div class="stack"><label>Asset<select id="asset-preset" name="assetKey" required><option value="">Choose an asset</option>${assetCatalog.map(([key, name, , value]) => `<option value="${key}">${name} — ${money(value)} each</option>`).join("")}<option value="custom">Other asset</option></select></label><div id="custom-asset" class="stack hidden"><label>Asset name<input name="assetName"></label><label>Category<select name="category">${isTurn ? "<option>land</option><option>grain</option><option>hay</option><option>fruit</option><option>cattle</option><option>equipment</option><option>other</option>" : '<option value="land">Land</option><option value="grain">Wheat acres</option><option value="hay">Hay acres</option><option value="fruit">Fruit acres</option><option value="cattle">Cows</option><option value="equipment">Equipment</option>'}</select></label></div><label>Quantity<input name="quantity" type="number" min="1" step="1" value="1"></label><label>Total price<input name="price" type="number" min=".01" step=".01" required></label><label>Down payment<input name="downPayment" type="number" min=".01" step=".01" required></label></div>`
-        : kind.value === "harvest"
-          ? `<div class="stack"><label>Rate per acre<input name="rate" type="number" min="0" step=".01" required></label><label>Crop acreage<input name="acreage" type="number" min="1" step="1" required></label><label><input name="doubled" type="checkbox"> Doubled harvest marker applies</label></div>`
-          : "");
+        : "");
   const wireAssetPreset = () => {
     const preset = document.querySelector("#asset-preset");
     if (!preset) return;
@@ -238,12 +236,6 @@ async function submitTx(e) {
       price: Number(f.get("price")),
       downPayment: Number(f.get("downPayment")),
       quantity: Number(f.get("quantity")),
-    });
-  if (kind === "harvest")
-    Object.assign(meta, {
-      rate: Number(f.get("rate")),
-      acreage: Number(f.get("acreage")),
-      doubled: f.has("doubled"),
     });
   try {
     const x = await api("/api/transactions", {

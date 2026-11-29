@@ -13,7 +13,6 @@ import {
   canRecordOffTurn,
   netWorth,
   validateTransaction,
-  harvestAmount,
   interestDue,
   startingAssets,
   winEligible,
@@ -181,15 +180,6 @@ function apply(
     }
   }
   if (kind === "harvest") {
-    const earned = harvestAmount(
-      Number(meta.rate),
-      Number(meta.acreage),
-      Boolean(meta.doubled),
-    );
-    if (Math.abs(earned - amount) > 0.001) {
-      Object.assign(p, JSON.parse(before));
-      throw Error(`Harvest must equal ${earned}.`);
-    }
     p.cash += amount;
   }
   const tx: Transaction = {
