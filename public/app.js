@@ -185,9 +185,9 @@ function player() {
   };
   const descriptionField =
     isTurn && state.currentTurnDescription
-      ? `<div class="turn-description"><span class="muted">Board space</span><strong>${state.currentTurnDescription}</strong></div>`
+      ? `<div class="turn-description turn-board-space"><span class="muted">Board space</span><strong>${state.currentTurnDescription}</strong></div>`
       : isTurn
-        ? '<div class="board-space-picker"><span>Board space</span><div class="board-space-buttons"><button type="button" id="choose-month" class="secondary">Month</button><button type="button" id="choose-week" class="secondary" disabled>Week</button></div><input type="hidden" name="note" id="board-space-value"></div>'
+        ? '<div class="board-space-picker turn-board-space"><span>Board space</span><div class="board-space-buttons"><button type="button" id="choose-month" class="secondary">Month</button><button type="button" id="choose-week" class="secondary" disabled>Week</button></div><input type="hidden" name="note" id="board-space-value"></div>'
         : "";
   const turnSummary = isTurn
     ? `<div class="turn-summary"><div class="turn-summary-head"><h3>This turn</h3><strong class="${turnNet >= 0 ? "positive" : "negative"}">${turnNet >= 0 ? "+" : "−"}${money(Math.abs(turnNet))}</strong></div>${turnItems.length ? turnItems.map((item) => { const effect = cashEffect(item); return `<div class="turn-summary-item" data-id="${item.id}"><span>${itemLabels[item.kind] || item.kind}</span><b class="${effect >= 0 ? "positive" : "negative"}">${effect >= 0 ? "+" : "−"}${money(Math.abs(effect))}</b><button type="button" class="edit-turn-item">Edit</button></div>`; }).join("") : '<p class="muted">No items added yet.</p>'}</div><div class="finish-panel"><span>Review the turn total, then finish.</span><button id="finish" ${state.paused ? "disabled" : ""}>Finish turn</button></div>`
@@ -332,6 +332,9 @@ function player() {
     amount.classList.toggle("hidden", calculated);
     amountInput.disabled = calculated;
     amountInput.required = !calculated;
+    document
+      .querySelector(".turn-board-space")
+      ?.classList.toggle("hidden", kind.value === "purchase");
     wireAssetPreset();
     const percentage = document.querySelector('input[name="percentage"]');
     if (percentage)
@@ -429,6 +432,7 @@ async function submitTx(e) {
     meta = {};
   if (
     state.currentPlayerId === session.playerId &&
+    kind !== "purchase" &&
     !state.currentTurnDescription &&
     !f.get("note")
   ) {
@@ -457,7 +461,10 @@ async function submitTx(e) {
             : kind === "interest"
               ? Math.round(state.players.find((p) => p.id === session.playerId).debt * Number(meta.percentage)) / 100
             : Number(f.get("amount")),
-        note: f.get("note") || state.currentTurnDescription,
+        note:
+          kind === "purchase"
+            ? ""
+            : f.get("note") || state.currentTurnDescription,
         meta,
       }),
     });
