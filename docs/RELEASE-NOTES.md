@@ -18,6 +18,7 @@
 
 ### Changed
 
+- Waiting players no longer see an Off-turn purchase card; purchasing assets stays in the active-turn flow.
 - Choosing a regular month now immediately opens the Week 1–4 chooser.
 - Asset purchases no longer require a Month and Week; the board-space picker stays available for the other turn items.
 - Wheat is now consistently called Grain, and existing Wheat and Grain holdings merge into one Grain quantity without changing their value.

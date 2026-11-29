@@ -213,6 +213,11 @@ function player() {
       msg(error.message, true);
     }
   };
+  if (!isTurn) {
+    document.querySelector("#tx").closest("section").remove();
+    document.querySelector(".two").style.gridTemplateColumns = "1fr";
+    return;
+  }
   if (isTurn && !state.currentTurnDescription) {
     const regularMonths = [
         "January", "February", "March", "April", "May", "June",
