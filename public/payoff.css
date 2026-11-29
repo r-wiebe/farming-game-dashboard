@@ -6,6 +6,7 @@
 }
 
 .metric-line .compact {
+  margin-left: auto;
   min-height: 44px;
   padding: 8px 14px;
 }
