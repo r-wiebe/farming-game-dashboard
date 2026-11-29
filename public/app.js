@@ -6,10 +6,10 @@ let session = JSON.parse(localStorage.getItem("farm-session") || "null"),
   poll,
   renderedRevision = null;
 const assetCatalog = [
-  ["grain", "Grain", "grain", 2000],
-  ["hay", "Hay", "hay", 2000],
-  ["hay-inheritance", "Hay", "hay", 1000, 10, 2000, true, "Uncle Bert inheritance — 10 acres Hay"],
-  ["fruit", "Fruit", "fruit", 5000],
+  ["grain", "Grain", "grain", 2000, null, 2000, false, null, 10],
+  ["hay", "Hay", "hay", 2000, null, 2000, false, null, 10],
+  ["hay-inheritance", "Hay", "hay", 1000, 1, 2000, true, "Uncle Bert inheritance — 10 acres Hay", 10],
+  ["fruit", "Fruit", "fruit", 5000, null, 5000, false, null, 5],
   ["cow", "Cow", "cattle", 500],
   ["tractor", "Tractor", "equipment", 10000],
   ["harvester", "Harvester", "equipment", 10000],
@@ -290,7 +290,7 @@ function player() {
   const extras = () =>
     (extra.innerHTML =
       kind.value === "purchase"
-        ? `<div class="stack"><label>Asset<select id="asset-preset" name="assetKey" required><option value="">Choose an asset</option>${assetCatalog.map(([key, name, , value, fixedQuantity, , , label]) => `<option value="${key}">${label || name} — ${fixedQuantity ? money(value * fixedQuantity) : `${money(value)} each`}</option>`).join("")}<option value="custom">Other asset</option></select></label><div id="custom-asset" class="stack hidden"><label>Asset name<input name="assetName"></label><label>Category<select name="category">${isTurn ? "<option>land</option><option>grain</option><option>hay</option><option>fruit</option><option>cattle</option><option>equipment</option><option>other</option>" : '<option value="land">Land</option><option value="grain">Grain acres</option><option value="hay">Hay acres</option><option value="fruit">Fruit acres</option><option value="cattle">Cows</option><option value="equipment">Equipment</option>'}</select></label></div><label>Quantity<input name="quantity" type="number" min="1" step="1" value="1"></label><label>Total price<input name="price" type="number" min=".01" step=".01" required></label><label>Down payment<input name="downPayment" type="number" min=".01" step=".01" required></label></div>`
+        ? `<div class="stack"><label>Asset<select id="asset-preset" name="assetKey" required><option value="">Choose an asset</option>${assetCatalog.map(([key, name, , value, , , , label, packageSize = 1]) => `<option value="${key}">${label || name} — ${money(value * packageSize)}${packageSize > 1 ? ` per quantity (${packageSize} acres)` : " each"}</option>`).join("")}<option value="custom">Other asset</option></select></label><div id="custom-asset" class="stack hidden"><label>Asset name<input name="assetName"></label><label>Category<select name="category">${isTurn ? "<option>land</option><option>grain</option><option>hay</option><option>fruit</option><option>cattle</option><option>equipment</option><option>other</option>" : '<option value="land">Land</option><option value="grain">Grain acres</option><option value="hay">Hay acres</option><option value="fruit">Fruit acres</option><option value="cattle">Cows</option><option value="equipment">Equipment</option>'}</select></label></div><label>Quantity<input name="quantity" type="number" min="1" step="1" value="1"></label><label>Total price<input name="price" type="number" min=".01" step=".01" required></label><label>Down payment<input name="downPayment" type="number" min=".01" step=".01" required></label></div>`
         : kind.value === "interest"
           ? `<div class="stack"><label>Interest percentage<input name="percentage" type="number" min=".01" step=".01" inputmode="decimal" required></label><div class="turn-description"><span class="muted">Applied to your ${money(me.debt)} bank note</span><strong id="interest-preview">Enter a percentage</strong></div></div>`
           : "");
@@ -307,7 +307,8 @@ function player() {
       if (asset) {
         if (asset[4]) quantity.value = asset[4];
         quantity.readOnly = Boolean(asset[4]);
-        price.value = asset[3] * Number(quantity.value || 1);
+        price.value =
+          asset[3] * (asset[8] || 1) * Number(quantity.value || 1);
         downPayment.value = asset[6]
           ? price.value
           : Math.ceil(Number(price.value) * 0.2);
@@ -453,7 +454,9 @@ async function submitTx(e) {
       category: f.get("category"),
       price: Number(f.get("price")),
       downPayment: Number(f.get("downPayment")),
-      quantity: Number(f.get("quantity")),
+      quantity:
+        Number(f.get("quantity")) *
+        (assetCatalog.find(([key]) => key === f.get("assetKey"))?.[8] || 1),
     });
   if (kind === "interest") meta.percentage = Number(f.get("percentage"));
   try {

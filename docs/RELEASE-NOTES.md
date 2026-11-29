@@ -18,6 +18,7 @@
 
 ### Changed
 
+- Asset purchase quantities now use the game’s packages: 10 Grain acres for $20,000, 10 Hay acres for $20,000, and 5 Fruit acres for $25,000 per quantity.
 - Waiting players no longer see an Off-turn purchase card; purchasing assets stays in the active-turn flow.
 - Choosing a regular month now immediately opens the Week 1–4 chooser.
 - Asset purchases no longer require a Month and Week; the board-space picker stays available for the other turn items.
