@@ -2,11 +2,14 @@
 
 A local-only companion for the physical board game. The board, dice, cards, pieces, seasons, and turn order stay on the table; this app supplies private player ledgers, shared standings, bank-rule validation, local persistence, host correction, and undo.
 
+This is an independent fan-made companion and is not affiliated with or endorsed by the publisher or rights holders of The Farming Game. It does not include the board, cards, artwork, or other physical game materials.
+
 ## Start and join
 
-Requires Node.js 22.6 or newer. No packages or internet connection are needed.
+Requires Node.js 22.6 or newer. Install dependencies once, then the app can run without an internet connection.
 
 ```bash
+npm install
 npm start
 ```
 
@@ -31,3 +34,14 @@ npm run build
 ```
 
 This runs syntax/type-stripping checks, lint, and the financial-rule test suite.
+
+## Local data and security
+
+- The server listens on the local network so phones and tablets on the same Wi-Fi can join. Do not expose its port to the public internet.
+- Game data and reconnect tokens are stored in `data/games.json`. That directory is ignored by Git and must never be committed.
+- Treat exported game JSON files as private game records. Store them outside the repository.
+- This project has no cloud accounts, analytics, advertising, or external database.
+
+## Contributing
+
+Read [CONTRIBUTING.md](CONTRIBUTING.md) before submitting a change. Security concerns should follow [SECURITY.md](SECURITY.md).

@@ -19,6 +19,7 @@
 
 ### Changed
 
+- Public-repository documentation now explains installation, local-data privacy, contribution checks, security reporting, and the project’s independent fan-made status.
 - The host player list now rotates with the turn: the current player stays on top and the player who just finished moves to the bottom.
 - The host dashboard now merges each player’s cash, debt, net worth, graphs, status, and correction control into one compact row, highlights the current turn, and lets the host adjust playing order.
 - A player’s net-worth progress bar turns green when they reach or exceed the $250,000 goal.
