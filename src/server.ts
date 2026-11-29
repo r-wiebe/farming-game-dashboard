@@ -28,6 +28,7 @@ type Game = {
   paused: boolean;
   players: Player[];
   transactions: Transaction[];
+  currentTurnTransactionIds?: string[];
   revision: number;
   currentPlayerId?: string;
 };
@@ -47,6 +48,7 @@ try {
 } catch {}
 const save = () => {
   for (const game of Object.values(games)) {
+    game.currentTurnTransactionIds ||= [];
     if (!game.currentPlayerId && game.players.length)
       game.currentPlayerId = game.players[0].id;
     for (const player of game.players) {
@@ -82,6 +84,22 @@ const publicGame = (g: Game, requester?: Player, isHost = false) => ({
   paused: g.paused,
   revision: g.revision,
   currentPlayerId: g.currentPlayerId,
+  currentTurnItems: (g.currentTurnTransactionIds || [])
+    .map((transactionId) =>
+      g.transactions.find((transaction) => transaction.id === transactionId),
+    )
+    .filter(
+      (transaction) =>
+        transaction &&
+        !transaction.reversedBy &&
+        transaction.playerId === g.currentPlayerId,
+    )
+    .map((transaction) => ({
+      id: transaction!.id,
+      kind: transaction!.kind,
+      amount: transaction!.amount,
+      note: transaction!.note,
+    })),
   players: g.players.map((p) => ({
     id: p.id,
     name: p.name,
@@ -122,6 +140,7 @@ function advanceTurn(g: Game) {
   const eligible = g.players.filter((p) => !p.eliminated);
   const current = eligible.findIndex((p) => p.id === g.currentPlayerId);
   g.currentPlayerId = eligible[(current + 1) % eligible.length]?.id;
+  g.currentTurnTransactionIds = [];
   g.revision++;
   save();
 }
@@ -192,6 +211,10 @@ function apply(
     meta: { ...meta, before },
   };
   g.transactions.push(tx);
+  if (g.currentPlayerId === p.id) {
+    g.currentTurnTransactionIds ||= [];
+    g.currentTurnTransactionIds.push(tx.id);
+  }
   g.revision++;
   save();
   return tx;
@@ -211,6 +234,7 @@ const server = http.createServer(async (req, res) => {
             paused: false,
             players: [],
             transactions: [],
+            currentTurnTransactionIds: [],
             revision: 1,
           };
         games[c] = g;
