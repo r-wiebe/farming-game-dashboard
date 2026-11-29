@@ -11,6 +11,7 @@ import {
   STARTING_DEBT,
   assetValue,
   canRecordOffTurn,
+  consolidateAssets,
   netWorth,
   validateTransaction,
   interestDue,
@@ -74,6 +75,7 @@ const save = () => {
           asset.unitValue === 0
         )
           asset.unitValue = STARTING_ACRE_VALUE;
+      player.assets = consolidateAssets(player.assets);
     }
   }
   const tmp = stateFile + ".tmp";
@@ -195,13 +197,13 @@ function apply(
       catalogAsset = ASSET_CATALOG.find((a) => a.key === meta.assetKey);
     p.cash -= down;
     p.debt += price - down;
-    p.assets.push({
+    p.assets = consolidateAssets([...p.assets, {
       id: id(),
       name: catalogAsset?.name || String(meta.name || "Asset"),
       category: (catalogAsset?.category || String(meta.category || "other")) as any,
       quantity: Number(meta.quantity || 1),
       unitValue: price / Number(meta.quantity || 1),
-    });
+    }]);
   }
   if (kind === "asset-adjust") {
     const a = p.assets.find((x) => x.id === meta.assetId);

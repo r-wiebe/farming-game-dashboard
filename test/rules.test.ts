@@ -6,6 +6,7 @@ import {
   STARTING_DEBT,
   assetValue,
   canRecordOffTurn,
+  consolidateAssets,
   netWorth,
   validateTransaction,
   harvestAmount,
@@ -42,6 +43,16 @@ test("net worth includes asset value and subtracts notes", () => {
   });
   assert.equal(assetValue(x), 20000);
   assert.equal(netWorth(x), 29000);
+});
+test("matching asset purchases consolidate into one quantity", () => {
+  const assets = consolidateAssets([
+    { id: "first", name: "Fruit", category: "fruit", quantity: 5, unitValue: 5000 },
+    { id: "second", name: "fruit", category: "fruit", quantity: 5, unitValue: 5000 },
+  ]);
+  assert.equal(assets.length, 1);
+  assert.equal(assets[0].id, "first");
+  assert.equal(assets[0].quantity, 10);
+  assert.equal(assetValue(p({ assets })), 50000);
 });
 test("ordinary credit stops at $50,000", () => {
   assert.doesNotThrow(() =>

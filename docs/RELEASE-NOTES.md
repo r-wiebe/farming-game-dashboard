@@ -17,6 +17,7 @@
 
 ### Changed
 
+- Buying more of an already-owned matching asset now increases its quantity instead of creating another asset line.
 - Ridge purchase presets now use the complete option-to-buy totals: $20,000 for Ahtanum, $30,000 for Rattlesnake, $40,000 for Cascade, and $50,000 for Toppenish.
 - A turn now asks for its board-space or card description only once, and every entered line item can be edited before the turn is finished.
 - Harvest proceeds are now entered directly as an amount and description, without rate, acreage, or doubled-harvest fields.

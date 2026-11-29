@@ -81,6 +81,22 @@ export function startingAssets(): Asset[] {
 export function assetValue(player: Player) {
   return player.assets.reduce((sum, a) => sum + a.quantity * a.unitValue, 0);
 }
+export function consolidateAssets(assets: Asset[]) {
+  const consolidated: Asset[] = [];
+  for (const asset of assets) {
+    const existing = consolidated.find(
+      (candidate) =>
+        candidate.name.trim().toLowerCase() ===
+          asset.name.trim().toLowerCase() &&
+        candidate.category === asset.category &&
+        candidate.unitValue === asset.unitValue &&
+        Boolean(candidate.doubled) === Boolean(asset.doubled),
+    );
+    if (existing) existing.quantity += asset.quantity;
+    else consolidated.push({ ...asset });
+  }
+  return consolidated;
+}
 export function netWorth(player: Player) {
   return player.cash + assetValue(player) - player.debt;
 }
