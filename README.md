@@ -4,6 +4,8 @@ A vibe-coded, local-only companion for the physical board game. The board, dice,
 
 This is an independent, unofficial companion and is not affiliated with or endorsed by the publisher or rights holders of The Farming Game. A separately purchased physical copy of the game is required. This repository does not include or replace the board, cards, artwork, instructions, pieces, or other physical game materials. See [NOTICE.md](NOTICE.md) for trademark and copyright details.
 
+Future rule work can use the structured [board-space reference](reference/README.md), which keeps exact financial and movement mechanics from the owner's photographed edition while summarizing the copyrighted board wording. It is reference data only and is not applied by the current app.
+
 ## Screenshots
 
 All names, balances, assets, and transactions shown below are fictional demo data.
