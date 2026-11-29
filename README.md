@@ -4,6 +4,18 @@ A vibe-coded, local-only companion for the physical board game. The board, dice,
 
 This is an independent, unofficial companion and is not affiliated with or endorsed by the publisher or rights holders of The Farming Game. A separately purchased physical copy of the game is required. This repository does not include or replace the board, cards, artwork, instructions, pieces, or other physical game materials. See [NOTICE.md](NOTICE.md) for trademark and copyright details.
 
+## Screenshots
+
+All names, balances, assets, and transactions shown below are fictional demo data.
+
+### Host dashboard
+
+![Host dashboard showing four fictional players, playing order, financial graphs, and public activity](docs/images/demo-host-dashboard.png)
+
+### Player ledger
+
+<img src="docs/images/demo-player-ledger.png" alt="Phone-sized player ledger showing fictional balances and a turn in progress" width="420">
+
 ## Start and join
 
 Requires Node.js 22.6 or newer. Install dependencies once, then the app can run without an internet connection.
