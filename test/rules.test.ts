@@ -10,6 +10,7 @@ import {
   validateTransaction,
   harvestAmount,
   interestDue,
+  interestDueAtRate,
   startingAssets,
   winEligible,
   type Player,
@@ -79,8 +80,20 @@ test("harvest calculation supports persistent doubled marker", () => {
   assert.equal(harvestAmount(220, 10), 2200);
   assert.equal(harvestAmount(220, 10, true), 4400);
 });
-test("interest is ten percent and money-rounded", () =>
-  assert.equal(interestDue(12345.67), 1234.57));
+test("interest supports a player-entered percentage and validates its amount", () => {
+  assert.equal(interestDue(12345.67), 1234.57);
+  assert.equal(interestDueAtRate(5000, 7.5), 375);
+  assert.doesNotThrow(() =>
+    validateTransaction(p({ debt: 5000 }), "interest", 375, {
+      percentage: 7.5,
+    }),
+  );
+  assert.throws(() =>
+    validateTransaction(p({ debt: 5000 }), "interest", 500, {
+      percentage: 7.5,
+    }),
+  );
+});
 test("win requires net assets, audit, and completed current year", () => {
   const x = p({ cash: 250000, auditPassed: true });
   assert.equal(winEligible(x, false), false);

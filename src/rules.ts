@@ -21,6 +21,7 @@ export type Player = {
 export type TxKind =
   | "income"
   | "expense"
+  | "interest"
   | "purchase"
   | "borrow"
   | "repay"
@@ -103,10 +104,16 @@ export function validateTransaction(
   validateMoney(amount);
   if (player.eliminated)
     throw new Error("Eliminated players cannot record transactions.");
-  if (kind === "expense" || kind === "repay") {
+  if (kind === "expense" || kind === "interest" || kind === "repay") {
     if (amount > player.cash) throw new Error("Not enough cash.");
     if (kind === "repay" && amount > player.debt)
       throw new Error("Repayment exceeds bank notes.");
+  }
+  if (kind === "interest") {
+    const percentage = Number(meta.percentage);
+    const expected = interestDueAtRate(player.debt, percentage);
+    if (Math.abs(expected - amount) > 0.001)
+      throw new Error("Interest amount does not match the bank-note percentage.");
   }
   if (
     kind === "borrow" &&
@@ -151,7 +158,12 @@ export function harvestAmount(rate: number, acreage: number, doubled = false) {
 }
 
 export function interestDue(debt: number) {
-  return Math.round(debt * NOTE_INTEREST_RATE * 100) / 100;
+  return interestDueAtRate(debt, NOTE_INTEREST_RATE * 100);
+}
+export function interestDueAtRate(debt: number, percentage: number) {
+  if (!Number.isFinite(percentage) || percentage <= 0)
+    throw new Error("Interest percentage must be greater than zero.");
+  return Math.round(debt * percentage) / 100;
 }
 export function winEligible(player: Player, currentYearComplete: boolean) {
   return (

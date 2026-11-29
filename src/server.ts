@@ -14,6 +14,7 @@ import {
   netWorth,
   validateTransaction,
   interestDue,
+  interestDueAtRate,
   startingAssets,
   winEligible,
   type Player,
@@ -108,6 +109,7 @@ const publicGame = (g: Game, requester?: Player, isHost = false) => ({
       kind: transaction!.kind,
       amount: transaction!.amount,
       note: transaction!.note,
+      percentage: transaction!.meta?.percentage,
     })),
   players: g.players.map((p) => ({
     id: p.id,
@@ -178,6 +180,7 @@ function apply(
   const before = JSON.stringify(p);
   if (kind === "income") p.cash += amount;
   if (kind === "expense") p.cash -= amount;
+  if (kind === "interest") p.cash -= amount;
   if (kind === "borrow") {
     p.cash += amount;
     p.debt += amount;
@@ -329,6 +332,7 @@ const server = http.createServer(async (req, res) => {
         const editableKinds: TxKind[] = [
           "income",
           "expense",
+          "interest",
           "borrow",
           "repay",
           "harvest",
@@ -367,6 +371,8 @@ const server = http.createServer(async (req, res) => {
               : transaction.kind;
           const meta = { ...(transaction.meta || {}) };
           delete meta.before;
+          if (transaction.id === b.transactionId && kind === "interest")
+            meta.percentage = Number(b.percentage);
           if (transaction.kind === "purchase" && transaction.id === b.transactionId)
             meta.downPayment = amount;
           return {
@@ -380,17 +386,25 @@ const server = http.createServer(async (req, res) => {
           (transaction) => !turnIds.includes(transaction.id),
         );
         temporary.currentTurnTransactionIds = [];
-        for (const specification of specifications)
+        for (const specification of specifications) {
+          const amount =
+            specification.kind === "interest"
+              ? interestDueAtRate(
+                  temporaryPlayer.debt,
+                  Number(specification.meta.percentage),
+                )
+              : specification.amount;
           apply(
             temporary,
             temporaryPlayer,
             specification.kind,
-            specification.amount,
+            amount,
             specification.note,
             specification.meta,
             false,
             false,
           );
+        }
         Object.assign(a.player, temporaryPlayer);
         g.transactions = temporary.transactions;
         g.currentTurnTransactionIds = temporary.currentTurnTransactionIds;

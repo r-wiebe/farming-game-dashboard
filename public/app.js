@@ -167,11 +167,12 @@ function player() {
     0,
   );
   const typeOptions = isTurn
-    ? '<option value="income">Income / card payment</option><option value="expense">Expense</option><option value="purchase">Purchase asset</option><option value="borrow">Borrow from bank</option><option value="repay">Repay bank note</option><option value="harvest">Harvest proceeds</option>'
+    ? '<option value="income">Income / card payment</option><option value="expense">Expense</option><option value="interest">Bank-note interest</option><option value="purchase">Purchase asset</option><option value="borrow">Borrow from bank</option><option value="repay">Repay bank note</option><option value="harvest">Harvest proceeds</option>'
     : '<option value="purchase">Buy acres, cows, or equipment</option>';
   const itemLabels = {
     income: "Income",
     expense: "Expense",
+    interest: "Bank-note interest",
     purchase: "Purchase payment",
     borrow: "Borrowed",
     repay: "Debt repayment",
@@ -191,7 +192,9 @@ function player() {
     (extra.innerHTML =
       kind.value === "purchase"
         ? `<div class="stack"><label>Asset<select id="asset-preset" name="assetKey" required><option value="">Choose an asset</option>${assetCatalog.map(([key, name, , value]) => `<option value="${key}">${name} — ${money(value)} each</option>`).join("")}<option value="custom">Other asset</option></select></label><div id="custom-asset" class="stack hidden"><label>Asset name<input name="assetName"></label><label>Category<select name="category">${isTurn ? "<option>land</option><option>grain</option><option>hay</option><option>fruit</option><option>cattle</option><option>equipment</option><option>other</option>" : '<option value="land">Land</option><option value="grain">Wheat acres</option><option value="hay">Hay acres</option><option value="fruit">Fruit acres</option><option value="cattle">Cows</option><option value="equipment">Equipment</option>'}</select></label></div><label>Quantity<input name="quantity" type="number" min="1" step="1" value="1"></label><label>Total price<input name="price" type="number" min=".01" step=".01" required></label><label>Down payment<input name="downPayment" type="number" min=".01" step=".01" required></label></div>`
-        : "");
+        : kind.value === "interest"
+          ? `<div class="stack"><label>Interest percentage<input name="percentage" type="number" min=".01" step=".01" inputmode="decimal" required></label><div class="turn-description"><span class="muted">Applied to your ${money(me.debt)} bank note</span><strong id="interest-preview">Enter a percentage</strong></div></div>`
+          : "");
   const wireAssetPreset = () => {
     const preset = document.querySelector("#asset-preset");
     if (!preset) return;
@@ -222,13 +225,21 @@ function player() {
   };
   const configureKind = () => {
     extras();
-    const purchase = kind.value === "purchase",
+    const calculated = kind.value === "purchase" || kind.value === "interest",
       amount = document.querySelector("#amount-field"),
       amountInput = amount.querySelector("input");
-    amount.classList.toggle("hidden", purchase);
-    amountInput.disabled = purchase;
-    amountInput.required = !purchase;
+    amount.classList.toggle("hidden", calculated);
+    amountInput.disabled = calculated;
+    amountInput.required = !calculated;
     wireAssetPreset();
+    const percentage = document.querySelector('input[name="percentage"]');
+    if (percentage)
+      percentage.oninput = () => {
+        const due = Math.round(me.debt * Number(percentage.value || 0)) / 100;
+        document.querySelector("#interest-preview").textContent = percentage.value
+          ? `${percentage.value}% interest expense: ${money(due)}`
+          : "Enter a percentage";
+      };
   };
   kind.onchange = configureKind;
   configureKind();
@@ -240,11 +251,23 @@ function player() {
       const editTypes = [
         ["income", "Income"],
         ["expense", "Expense"],
+        ["interest", "Bank-note interest"],
         ["borrow", "Borrow"],
         ["repay", "Repay debt"],
         ["harvest", "Harvest proceeds"],
       ];
-      row.innerHTML = `<form class="edit-turn-form">${item.kind === "purchase" ? '<input type="hidden" name="kind" value="purchase"><div><span class="muted">Type</span><strong>Purchase payment</strong></div>' : `<label>Type<select name="kind">${editTypes.map(([value, label]) => `<option value="${value}" ${item.kind === value ? "selected" : ""}>${label}</option>`).join("")}</select></label>`}<label>Amount<input name="amount" type="number" min=".01" step=".01" inputmode="decimal" value="${item.amount}" required></label><div class="row"><button>Save</button><button type="button" class="secondary cancel-edit">Cancel</button></div></form>`;
+      row.innerHTML = `<form class="edit-turn-form">${item.kind === "purchase" ? '<input type="hidden" name="kind" value="purchase"><div><span class="muted">Type</span><strong>Purchase payment</strong></div>' : `<label>Type<select name="kind">${editTypes.map(([value, label]) => `<option value="${value}" ${item.kind === value ? "selected" : ""}>${label}</option>`).join("")}</select></label>`}<label class="edit-amount">Amount<input name="amount" type="number" min=".01" step=".01" inputmode="decimal" value="${item.amount}" required></label><label class="edit-percentage hidden">Interest percentage<input name="percentage" type="number" min=".01" step=".01" inputmode="decimal" value="${item.percentage || ""}"></label><div class="row"><button>Save</button><button type="button" class="secondary cancel-edit">Cancel</button></div></form>`;
+      const editForm = row.querySelector("form"),
+        editKind = editForm.elements.kind;
+      const configureEdit = () => {
+        const interest = editKind.value === "interest";
+        editForm.querySelector(".edit-amount").classList.toggle("hidden", interest);
+        editForm.querySelector(".edit-percentage").classList.toggle("hidden", !interest);
+        editForm.elements.amount.required = !interest;
+        editForm.elements.percentage.required = interest;
+      };
+      if (editKind.tagName === "SELECT") editKind.onchange = configureEdit;
+      configureEdit();
       row.querySelector(".cancel-edit").onclick = renderGame;
       row.querySelector("form").onsubmit = async (event) => {
         event.preventDefault();
@@ -256,6 +279,7 @@ function player() {
               transactionId: item.id,
               kind: new FormData(event.target).get("kind"),
               amount: Number(new FormData(event.target).get("amount")),
+              percentage: Number(new FormData(event.target).get("percentage")),
             }),
           });
           msg("Turn item updated");
@@ -294,6 +318,7 @@ async function submitTx(e) {
       downPayment: Number(f.get("downPayment")),
       quantity: Number(f.get("quantity")),
     });
+  if (kind === "interest") meta.percentage = Number(f.get("percentage"));
   try {
     const x = await api("/api/transactions", {
       method: "POST",
@@ -303,6 +328,8 @@ async function submitTx(e) {
         amount:
           kind === "purchase"
             ? Number(meta.downPayment)
+            : kind === "interest"
+              ? Math.round(state.players.find((p) => p.id === session.playerId).debt * Number(meta.percentage)) / 100
             : Number(f.get("amount")),
         note: f.get("note") || state.currentTurnDescription,
         meta,
