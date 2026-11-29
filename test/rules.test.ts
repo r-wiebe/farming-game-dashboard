@@ -7,4 +7,4 @@ test('host can override credit and down payment for refinancing',()=>assert.does
 test('harvest calculation supports persistent doubled marker',()=>{assert.equal(harvestAmount(220,10),2200);assert.equal(harvestAmount(220,10,true),4400)});
 test('interest is ten percent and money-rounded',()=>assert.equal(interestDue(12345.67),1234.57));
 test('win requires net assets, audit, and completed current year',()=>{const x=p({cash:250000,auditPassed:true});assert.equal(winEligible(x,false),false);assert.equal(winEligible(x,true),true)});
-test('new players receive ten acres each of wheat and hay',()=>{const assets=startingAssets();assert.deepEqual(assets.map(a=>[a.name,a.quantity,a.category]),[['Wheat',10,'grain'],['Hay',10,'hay']]);assert.equal(assetValue(p({assets})),0)});
+test('new players receive ten acres each of wheat and hay valued at $2,000 per acre',()=>{const assets=startingAssets();assert.deepEqual(assets.map(a=>[a.name,a.quantity,a.category,a.unitValue]),[['Wheat',10,'grain',2000],['Hay',10,'hay',2000]]);assert.equal(assetValue(p({assets})),40000)});

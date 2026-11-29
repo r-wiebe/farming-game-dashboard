@@ -9,11 +9,12 @@ export const MAX_ORDINARY_CREDIT = 50_000;
 export const MIN_DOWN_PAYMENT = 0.20;
 export const NOTE_INTEREST_RATE = 0.10;
 export const WIN_NET_ASSETS = 250_000;
+export const STARTING_ACRE_VALUE = 2_000;
 
 export function startingAssets(): Asset[] {
   return [
-    { id: crypto.randomUUID(), name: 'Wheat', category: 'grain', quantity: 10, unitValue: 0 },
-    { id: crypto.randomUUID(), name: 'Hay', category: 'hay', quantity: 10, unitValue: 0 }
+    { id: crypto.randomUUID(), name: 'Wheat', category: 'grain', quantity: 10, unitValue: STARTING_ACRE_VALUE },
+    { id: crypto.randomUUID(), name: 'Hay', category: 'hay', quantity: 10, unitValue: STARTING_ACRE_VALUE }
   ];
 }
 
