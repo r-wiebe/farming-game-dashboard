@@ -54,15 +54,15 @@
     {"id":"december-1","sequence":48,"kind":"week","month":"December","week":1,"summary":"Dry corn harvest weather","effects":[{"type":"income","amount":500}],"sourcePhotos":[1,12]},
     {"id":"december-2","sequence":49,"kind":"week","month":"December","week":2,"summary":"First snow","effects":[{"type":"draw_card","deck":"Farmers Fate"}],"sourcePhotos":[1,12]}
   ],
-  "harvestLabels": [
-    {"id":"first-hay-cutting","commodity":"hay"},
-    {"id":"cherry-harvest","commodity":"cherries"},
-    {"id":"second-hay-cutting","commodity":"hay"},
-    {"id":"grain-harvest","commodity":"grain","printedLabel":"Wheat Harvest"},
-    {"id":"third-hay-cutting","commodity":"hay"},
-    {"id":"livestock-sales","commodity":"livestock"},
-    {"id":"fourth-hay-cutting","commodity":"hay"},
-    {"id":"apple-harvest","commodity":"apples"},
-    {"id":"corn-harvest","commodity":"corn"}
+  "harvestBoundaries": [
+    {"id":"first-hay-cutting","commodity":"hay","spaceIds":["may-3","may-4","june-1","june-2"]},
+    {"id":"cherry-harvest","commodity":"cherries","spaceIds":["june-3","june-4"]},
+    {"id":"second-hay-cutting","commodity":"hay","spaceIds":["july-1","july-2","july-3","july-4"]},
+    {"id":"grain-harvest","commodity":"grain","printedLabel":"Wheat Harvest","spaceIds":["august-1","august-2","august-3","august-4"]},
+    {"id":"third-hay-cutting","commodity":"hay","spaceIds":["september-1","september-2"]},
+    {"id":"livestock-sales","commodity":"livestock","spaceIds":["september-3","september-4","october-1"]},
+    {"id":"fourth-hay-cutting","commodity":"hay","spaceIds":["october-2","october-3","october-4"]},
+    {"id":"apple-harvest","commodity":"apples","spaceIds":["november-1","november-2","november-3","november-4"]},
+    {"id":"corn-harvest","commodity":"corn","spaceIds":["december-1","december-2"]}
   ]
 }

@@ -31,3 +31,16 @@ test("board reference preserves verified financial values", () => {
   assert.equal(byId["november-4"].effects[0].amount, 1000);
   assert.equal(byId["december-1"].effects[0].amount, 500);
 });
+
+test("board reference preserves the colored harvest boundaries", () => {
+  const spaces = new Set(board.spaces.map((space: { id: string }) => space.id));
+  const boundaries = Object.fromEntries(
+    board.harvestBoundaries.map((boundary: { id: string }) => [boundary.id, boundary.spaceIds]),
+  );
+  for (const spaceIds of Object.values(boundaries) as string[][]) {
+    for (const spaceId of spaceIds) assert.ok(spaces.has(spaceId), spaceId);
+  }
+  assert.deepEqual(boundaries["first-hay-cutting"], ["may-3", "may-4", "june-1", "june-2"]);
+  assert.deepEqual(boundaries["livestock-sales"], ["september-3", "september-4", "october-1"]);
+  assert.deepEqual(boundaries["corn-harvest"], ["december-1", "december-2"]);
+});

@@ -10,7 +10,7 @@ The public file uses short original summaries instead of reproducing the board's
 - Special spaces have no week number.
 - `effects` are applied in array order.
 - `timing` records when a movement occurs if it is not immediate.
-- `harvestLabels` records the printed harvest names without guessing which spaces trigger them. Exact trigger ranges and the price/roll sheet still require a complete, square-on source image before they can be encoded.
+- `harvestBoundaries` records the month/week spaces enclosed by each colored harvest band. The price/roll sheet is separate and is not yet encoded.
 - `sourcePhotos` identifies the user-provided photo numbers used for verification. It does not point to committed image files.
 
 Before adding automatic rules, verify the relevant entry against the physical edition being played.
