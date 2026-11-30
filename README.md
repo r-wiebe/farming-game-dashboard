@@ -62,7 +62,7 @@ This runs syntax/type-stripping checks, lint, and the financial-rule test suite.
 
 ## Contributing
 
-Read [CONTRIBUTING.md](CONTRIBUTING.md) before submitting a change. Security concerns should follow [SECURITY.md](SECURITY.md).
+Read [CONTRIBUTING.md](CONTRIBUTING.md) before submitting a change. Coding agents also read [AGENTS.md](AGENTS.md), which directs them to test and commit requested changes on a feature branch and prepare an upstream pull request instead of leaving contributors to work out the GitHub handoff themselves. Security concerns should follow [SECURITY.md](SECURITY.md).
 
 ## License
 
