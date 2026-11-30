@@ -22,6 +22,7 @@ import {
   isLoopbackAddress,
   savedGameSummaries,
 } from "../src/saved-games.ts";
+import { contributionStatus } from "../src/repository.ts";
 const p = (over: Partial<Player> = {}): Player => ({
   id: "p",
   token: "t",
@@ -70,6 +71,30 @@ test("saved-game access recognizes only loopback addresses", () => {
   assert.equal(isLoopbackAddress("::1"), true);
   assert.equal(isLoopbackAddress("::ffff:127.0.0.1"), true);
   assert.equal(isLoopbackAddress("192.168.1.25"), false);
+});
+test("repository changes are detected before host shutdown", () => {
+  assert.deepEqual(
+    contributionStatus({
+      porcelain: " M src/server.ts",
+      branch: "contrib/shutdown",
+      upstream: "origin/contrib/shutdown",
+      ahead: 1,
+    }).reasons,
+    [
+      "Uncommitted code changes",
+      "1 local commit has not been pushed",
+      "Feature branch contrib/shutdown may still need a pull request",
+    ],
+  );
+  assert.equal(
+    contributionStatus({
+      porcelain: "",
+      branch: "main",
+      upstream: "origin/main",
+      ahead: 0,
+    }).pending,
+    false,
+  );
 });
 test("an existing player name can reconnect without creating a duplicate", () => {
   const players = [p({ id: "one", name: "Ryan Wiebe" }), p({ id: "two", name: "Ryan Yost" })];
