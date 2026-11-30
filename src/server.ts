@@ -8,6 +8,7 @@ import {
   isLoopbackAddress,
   savedGameSummaries,
 } from "./saved-games.ts";
+import { repositoryContributionStatus } from "./repository.ts";
 import {
   ASSET_CATALOG,
   STARTING_ACRE_VALUE,
@@ -524,6 +525,26 @@ const server = http.createServer(async (req, res) => {
         return json(res, 201, { due });
       }
       if (!a.host) return json(res, 403, { error: "Host access required." });
+      if (
+        u.pathname === "/api/host/shutdown-status" &&
+        req.method === "GET"
+      )
+        return json(res, 200, repositoryContributionStatus(root));
+      if (u.pathname === "/api/host/shutdown" && req.method === "POST") {
+        const repository = repositoryContributionStatus(root);
+        if (repository.pending && !b.force)
+          return json(res, 409, {
+            error: "Local code changes may be ready to contribute before shutdown.",
+            repository,
+          });
+        save();
+        json(res, 200, { stopping: true });
+        setTimeout(() => {
+          server.close(() => process.exit(0));
+          server.closeAllConnections();
+        }, 150).unref();
+        return;
+      }
       if (u.pathname === "/api/host/turn" && req.method === "POST") {
         advanceTurn(g);
         return json(res, 200, publicGame(g, undefined, true));

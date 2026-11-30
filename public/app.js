@@ -161,8 +161,42 @@ function feed() {
       .join("") || '<p class="muted">Transactions will appear here.</p>'
   }</div>`;
 }
+const contributionPrompt = `Review the changes in this Farming Game Dashboard repository. Finish and verify them according to AGENTS.md, commit them on a focused feature branch, and prepare a pull request into r-wiebe/farming-game-dashboard:main. Ask me only once immediately before publishing the branch or pull request.`;
+async function turnOffHost() {
+  try {
+    const status = await api(
+      `/api/host/shutdown-status?code=${session.code}`,
+    );
+    const dialog = document.createElement("dialog");
+    dialog.className = "shutdown-dialog";
+    const pending = status.pending;
+    dialog.innerHTML = `<div class="stack"><div><span class="eyebrow" style="color:#8a5a08">TURN OFF HOST</span><h2>${pending ? "Changes may be ready to contribute" : "Turn off this host?"}</h2><p>${pending ? "The game is saved, but this copy of the app has local code changes. Prepare them for GitHub review before shutting down, or explicitly turn off without submitting." : "The current game is saved and can be resumed the next time the server starts."}</p>${pending ? `<ul>${status.reasons.map((reason) => `<li>${escapeHtml(reason)}</li>`).join("")}</ul>` : ""}</div><div class="stack">${pending ? '<button type="button" id="copy-contribution">Copy pull-request prompt</button>' : ""}<button type="button" id="confirm-shutdown" class="danger">${pending ? "Turn off without submitting" : "Turn off host"}</button><button type="button" id="cancel-shutdown" class="secondary">Keep host running</button></div></div>`;
+    document.body.append(dialog);
+    dialog.querySelector("#cancel-shutdown").onclick = () => dialog.close();
+    dialog.onclose = () => dialog.remove();
+    if (pending)
+      dialog.querySelector("#copy-contribution").onclick = async () => {
+        await navigator.clipboard.writeText(contributionPrompt);
+        msg("Pull-request prompt copied. Paste it into your coding agent.");
+      };
+    dialog.querySelector("#confirm-shutdown").onclick = async () => {
+      const response = await api("/api/host/shutdown", {
+        method: "POST",
+        body: JSON.stringify({ code: session.code, force: pending }),
+      });
+      if (response.stopping) {
+        clearInterval(poll);
+        dialog.close();
+        app.innerHTML = '<section class="landing card stack"><span class="eyebrow" style="color:#8a5a08">HOST STOPPED</span><h2>The game is saved.</h2><p>You can close this page. Start the server again to continue a saved game.</p></section>';
+      }
+    };
+    dialog.showModal();
+  } catch (error) {
+    msg(error.message, true);
+  }
+}
 function host() {
-  app.innerHTML = `<div class="two"><section class="stack"><div class="card"><span class="eyebrow" style="color:#8a5a08">JOIN CODE</span><div class="code">${state.code}</div><p>On another device connected to this same local, non-guest Wi-Fi network, open the Players address and enter the code.</p><div class="row"><button id="pause" class="${state.paused ? "secondary" : ""}">${state.paused ? "Resume" : "Pause"} game</button><button id="undo" class="danger">Undo latest</button><button id="export">Save file</button></div></div><div class="grid">${state.players.map((p) => `<article class="card"><div class="row"><h3>${p.name}</h3>${p.eliminated ? '<span class="badge error">Eliminated</span>' : ""}</div><div class="metric">${money(p.netWorth)}</div><div class="muted">Net worth · Cash ${money(p.cash)} · Notes ${money(p.debt)}</div><p>${p.assets?.length || 0} assets · ${p.auditPassed ? "Audit passed" : "Audit pending"} ${p.winEligible ? "· WIN ELIGIBLE" : ""}</p><button class="edit" data-id="${p.id}">Correct player</button></article>`).join("") || '<div class="card"><h3>Waiting for farmers</h3><p>Players enter the join code from their phones.</p></div>'}</div></section><aside class="card"><h2>Public activity</h2>${feed()}</aside></div>`;
+  app.innerHTML = `<div class="two"><section class="stack"><div class="card"><span class="eyebrow" style="color:#8a5a08">JOIN CODE</span><div class="code">${state.code}</div><p>On another device connected to this same local, non-guest Wi-Fi network, open the Players address and enter the code.</p><div class="row"><button id="pause" class="${state.paused ? "secondary" : ""}">${state.paused ? "Resume" : "Pause"} game</button><button id="undo" class="danger">Undo latest</button><button id="export">Save file</button><button id="shutdown-host" class="danger">Turn off host</button></div></div><div class="grid">${state.players.map((p) => `<article class="card"><div class="row"><h3>${p.name}</h3>${p.eliminated ? '<span class="badge error">Eliminated</span>' : ""}</div><div class="metric">${money(p.netWorth)}</div><div class="muted">Net worth · Cash ${money(p.cash)} · Notes ${money(p.debt)}</div><p>${p.assets?.length || 0} assets · ${p.auditPassed ? "Audit passed" : "Audit pending"} ${p.winEligible ? "· WIN ELIGIBLE" : ""}</p><button class="edit" data-id="${p.id}">Correct player</button></article>`).join("") || '<div class="card"><h3>Waiting for farmers</h3><p>Players enter the join code from their phones.</p></div>'}</div></section><aside class="card"><h2>Public activity</h2>${feed()}</aside></div>`;
   document.querySelector("#pause").onclick = () =>
     hostAction("/api/host/pause", { paused: !state.paused });
   document.querySelector("#undo").onclick = () =>
@@ -176,6 +210,7 @@ function host() {
     a.download = `farming-game-${state.code}.json`;
     a.click();
   };
+  document.querySelector("#shutdown-host").onclick = turnOffHost;
   document
     .querySelectorAll(".edit")
     .forEach((b) => (b.onclick = () => editPlayer(b.dataset.id)));
@@ -589,7 +624,7 @@ function addDashboard() {
       </article>`,
     )
     .join("");
-  card.innerHTML = `<div class="dashboard-head"><div><span class="eyebrow" style="color:#8a5a08">GAME IN PROGRESS · PLAYING ORDER</span><h2>Player finances</h2></div><div class="dashboard-actions"><button id="pause">${state.paused ? "Resume" : "Pause"}</button><button id="undo" class="danger">Undo latest</button><button id="export">Save file</button></div></div><div class="turn-banner"><span>Current turn</span><strong>${current?.name || "No active player"}</strong><button id="next-turn">Next player</button></div><h3>Net-worth goal: ${money(netWorthGoal)}</h3><div class="player-finance-list">${playerRows}</div>`;
+  card.innerHTML = `<div class="dashboard-head"><div><span class="eyebrow" style="color:#8a5a08">GAME IN PROGRESS · PLAYING ORDER</span><h2>Player finances</h2></div><div class="dashboard-actions"><button id="pause">${state.paused ? "Resume" : "Pause"}</button><button id="undo" class="danger">Undo latest</button><button id="export">Save file</button><button id="shutdown-host" class="danger">Turn off host</button></div></div><div class="turn-banner"><span>Current turn</span><strong>${current?.name || "No active player"}</strong><button id="next-turn">Next player</button></div><h3>Net-worth goal: ${money(netWorthGoal)}</h3><div class="player-finance-list">${playerRows}</div>`;
   card.querySelectorAll(".progress-fill").forEach((bar, index) =>
     bar.classList.toggle("goal-reached", players[index].netWorth >= netWorthGoal),
   );
@@ -621,6 +656,7 @@ function addDashboard() {
     a.download = `farming-game-${state.code}.json`;
     a.click();
   };
+  document.querySelector("#shutdown-host").onclick = turnOffHost;
 }
 function addQr() {
   const code = document.querySelector(".code");
